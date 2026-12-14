@@ -358,3 +358,8 @@ pre { margin:0; background:var(--panel); border:1px solid var(--line); border-ra
 .unmute-pill { position:absolute; top:12px; right:12px; z-index:4; display:inline-flex; align-items:center; gap:5px; height:30px; padding:0 11px; border-radius:999px; border:1px solid rgba(255,255,255,.26); background:rgba(15,23,32,.72); backdrop-filter:blur(8px); -webkit-backdrop-filter:blur(8px); color:#fff; font-size:12px; font-weight:600; letter-spacing:.01em; transition:background .15s, border-color .15s; }
 .unmute-pill:hover { background:rgba(15,23,32,.9); border-color:rgba(255,255,255,.5); }
 .unmute-pill[aria-pressed=true] { background:rgba(8,102,217,.88); border-color:rgba(255,255,255,.45); }
+
+/* Active task card playback progress indicator for auto-switching */
+.task-picker button { position:relative; overflow:hidden; }
+.task-picker button::after { content:""; position:absolute; left:0; bottom:0; height:2.5px; width:var(--tp-prog, 0%); background:var(--blue); opacity:0; transition:width .18s linear; pointer-events:none; }
+.task-picker button[aria-pressed=true]::after { opacity:1; }

@@ -66,15 +66,13 @@ const setText = (id, text) => { const n = document.getElementById(id); if (n) n.
 
 /* Hero trailer muted autoplay + 1-click sound toggle + off-screen pause */
 let trailerUserPaused = false;
+let trailerAutoPausing = false;
 if (trailerVideo) {
- if (reduceMotion) {
-  trailerVideo.removeAttribute('autoplay');
-  trailerVideo.pause();
- } else {
-  const tryTrailerPlay = () => { trailerVideo.play().catch(() => {}); };
-  if (trailerVideo.readyState >= 2) tryTrailerPlay();
-  else trailerVideo.addEventListener('loadedmetadata', tryTrailerPlay, {once: true});
- }
+ trailerVideo.muted = true;
+ trailerVideo.defaultMuted = true;
+ const tryTrailerPlay = () => { trailerVideo.play().catch(() => {}); };
+ if (trailerVideo.readyState >= 1) tryTrailerPlay();
+ else trailerVideo.addEventListener('loadedmetadata', tryTrailerPlay, {once: true});
  if (unmuteBtn) {
   const syncMuteUi = () => {
    const soundOn = !trailerVideo.muted && trailerVideo.volume > 0;
@@ -89,12 +87,11 @@ if (trailerVideo) {
   trailerVideo.addEventListener('volumechange', syncMuteUi);
  }
  trailerVideo.addEventListener('pause', () => {
-  if (!trailerAutoPausing) trailerUserPaused = true;
+  if (!trailerAutoPausing && !trailerVideo.ended) trailerUserPaused = true;
  });
  trailerVideo.addEventListener('play', () => { trailerUserPaused = false; });
 }
-let trailerAutoPausing = false;
-if (trailerVideo && 'IntersectionObserver' in window && !reduceMotion) {
+if (trailerVideo && 'IntersectionObserver' in window) {
  new IntersectionObserver(entries => {
   for (const e of entries) {
    if (!e.isIntersecting && !trailerVideo.paused) {
@@ -108,48 +105,112 @@ if (trailerVideo && 'IntersectionObserver' in window && !reduceMotion) {
  }, {threshold: 0.12}).observe(trailerVideo);
 }
 
+/* Task Suite viewport autoplay + automatic A -> B -> C -> D -> E -> F -> A switching */
 let taskVideoActivated = false;
 let taskAutoPausing = false;
+let taskSwitchingSrc = false;
 let taskUserPaused = false;
-if (player) {
- player.addEventListener('pause', () => { if (!taskAutoPausing) taskUserPaused = true; });
- player.addEventListener('play', () => { taskUserPaused = false; });
-}
+let taskInView = false;
+const prefetchedVideos = new Set();
 
-function currentTaskVideoSrc() {
- const t = tasks[task], key = `${t.id}-${layer}`;
+function videoSrcForTask(idx) {
+ const t = tasks[idx], key = `${t.id}-${layer}`;
  const cinematic = mediaMode === 'cinematic';
  const mediaKey = cinematic ? `cinematic-${t.letter}` : key;
  return cinematic ? `assets/${mediaKey}-no-footer.mp4` : `assets/${mediaKey}.mp4`;
 }
 
-function activateAndPlayTaskVideo(forcePlay = false) {
- if (!player) return;
- taskVideoActivated = true;
- const nextSrc = currentTaskVideoSrc();
- if (player.getAttribute('src') !== nextSrc) {
-  player.setAttribute('src', nextSrc);
-  player.load();
- }
- if (!reduceMotion && (forcePlay || !taskUserPaused)) {
+function prefetchNextTaskVideo() {
+ const nextIdx = (task + 1) % tasks.length;
+ const url = videoSrcForTask(nextIdx);
+ if (prefetchedVideos.has(url)) return;
+ prefetchedVideos.add(url);
+ const link = document.createElement('link');
+ link.rel = 'prefetch';
+ link.as = 'video';
+ link.href = url;
+ document.head.appendChild(link);
+}
+
+function setTaskCardProgress(pct) {
+ document.querySelectorAll('[data-task]').forEach(b => {
+  const active = Number(b.dataset.task) === task;
+  b.style.setProperty('--tp-prog', active ? `${pct.toFixed(1)}%` : '0%');
+ });
+}
+
+if (player) {
+ player.muted = true;
+ player.defaultMuted = true;
+ player.loop = false;
+ player.addEventListener('pause', () => {
+  if (player.currentTime > 0.05 && !taskAutoPausing && !taskSwitchingSrc && !player.ended && document.visibilityState !== 'hidden') {
+   taskUserPaused = true;
+  }
+ });
+ player.addEventListener('play', () => { taskUserPaused = false; });
+ player.addEventListener('timeupdate', () => {
+  if (!player.duration || !isFinite(player.duration)) return;
+  const ratio = player.currentTime / player.duration;
+  setTaskCardProgress(Math.min(100, Math.max(0, ratio * 100)));
+  if (ratio > 0.5) prefetchNextTaskVideo();
+ });
+ player.addEventListener('ended', () => {
+  setTaskCardProgress(100);
+  task = (task + 1) % tasks.length;
   taskUserPaused = false;
-  player.play().catch(() => {});
+  updateTask(true);
+ });
+}
+
+function safePlayTaskVideo() {
+ if (!player) return;
+ player.muted = true;
+ player.defaultMuted = true;
+ player.playsInline = true;
+ const p = player.play();
+ if (p && typeof p.catch === 'function') {
+  p.catch(() => {
+   player.addEventListener('canplay', () => {
+    if (taskInView && !taskUserPaused) {
+     player.muted = true;
+     player.play().catch(() => {});
+    }
+   }, {once: true});
+  });
  }
 }
 
-function updateTask(userTriggered = false) {
+function activateAndPlayTaskVideo(forcePlay = false) {
+ if (!player) return;
+ taskVideoActivated = true;
+ const nextSrc = videoSrcForTask(task);
+ if (player.getAttribute('src') !== nextSrc) {
+  taskSwitchingSrc = true;
+  player.setAttribute('src', nextSrc);
+  player.load();
+  taskSwitchingSrc = false;
+ }
+ if (forcePlay) taskUserPaused = false;
+ if (forcePlay || !taskUserPaused) {
+  safePlayTaskVideo();
+ }
+}
+
+function updateTask(shouldPlay = false) {
  const t = tasks[task], key = `${t.id}-${layer}`, [g, p] = t.ops[layer];
  const cinematic = mediaMode === 'cinematic';
  const mediaKey = cinematic ? `cinematic-${t.letter}` : key;
  const nextPoster = `assets/${mediaKey}.jpg`;
- if (player.getAttribute('poster') !== nextPoster) player.setAttribute('poster', nextPoster);
- player.classList.toggle('cinematic', cinematic);
- setText('task-media-caption', cinematic ? 'Simulation · 3 layers · scripted demonstration · edited recorded-state replay; speed labeled in each shot.' : 'Real-world recording · four synchronized camera views · original speed. Independent from the simulation demo.');
+ if (player && player.getAttribute('poster') !== nextPoster) player.setAttribute('poster', nextPoster);
+ if (player) player.classList.toggle('cinematic', cinematic);
+ setText('task-media-caption', cinematic ? 'Simulation · 3 layers · scripted demonstration · edited recorded-state replay; auto-cycles A → F.' : 'Real-world recording · four synchronized camera views · original speed; auto-cycles A → F.');
  document.querySelectorAll('[data-media]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.media === mediaMode)));
  document.querySelectorAll('[data-layer]').forEach(b => { b.disabled = cinematic && b.dataset.layer === '2'; });
- player.setAttribute('aria-label', `${t.name}, ${layer} layers, ${cinematic ? 'cinematic simulation' : 'real-world four camera views'}`);
- if (userTriggered || taskVideoActivated) {
-  activateAndPlayTaskVideo(userTriggered);
+ if (player) player.setAttribute('aria-label', `${t.name}, ${layer} layers, ${cinematic ? 'cinematic simulation' : 'real-world four camera views'}`);
+ setTaskCardProgress(0);
+ if (shouldPlay || taskVideoActivated) {
+  activateAndPlayTaskVideo(shouldPlay);
  }
  setText('task-title', t.name);
  setText('task-description', t.description);
@@ -180,19 +241,25 @@ document.querySelectorAll('[data-media]').forEach(b => b.addEventListener('click
 updateTask(false);
 
 const tasksSection = document.getElementById('tasks');
-if (tasksSection && player && 'IntersectionObserver' in window) {
- new IntersectionObserver(entries => {
-  for (const e of entries) {
-   if (e.isIntersecting) {
-    if (!taskVideoActivated) activateAndPlayTaskVideo(true);
-    else if (!reduceMotion && player.paused && !taskUserPaused) player.play().catch(() => {});
-   } else if (taskVideoActivated && !player.paused) {
-    taskAutoPausing = true;
-    player.pause();
-    taskAutoPausing = false;
-   }
+if (tasksSection && player) {
+ const onTasksVisibility = visible => {
+  taskInView = visible;
+  if (visible) {
+   if (!taskVideoActivated) activateAndPlayTaskVideo(true);
+   else if (player.paused && !taskUserPaused) safePlayTaskVideo();
+  } else if (taskVideoActivated && !player.paused) {
+   taskAutoPausing = true;
+   player.pause();
+   taskAutoPausing = false;
   }
- }, {rootMargin: '300px 0px', threshold: 0.01}).observe(tasksSection);
+ };
+ if ('IntersectionObserver' in window) {
+  new IntersectionObserver(entries => {
+   for (const e of entries) onTasksVisibility(e.isIntersecting);
+  }, {rootMargin: '120px 0px', threshold: 0.05}).observe(player);
+ } else {
+  onTasksVisibility(true);
+ }
 }
 
 /* ------------------------------------------------------------------ citation */
