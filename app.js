@@ -149,6 +149,16 @@ const get = (policy, letter, layers, domain) => index.get(`${policy}|${letter}|$
 const fmt = (metric, v) => v.toFixed(METRICS[metric].digits);
 
 function policyName(p, parent) {
+ if (p.id === 'pi05') {
+  el('span', {class: 'tw-greek'}, parent, 'π');
+  el('sub', {}, parent, '0.5');
+  return parent;
+ }
+ if (p.id === 'starvla') {
+  parent.appendChild(document.createTextNode('StarVLA-'));
+  el('span', {class: 'tw-greek'}, parent, 'α');
+  return parent;
+ }
  parent.appendChild(document.createTextNode(p.base || p.name));
  if (p.sub) el('sub', {}, parent, p.sub);
  return parent;
@@ -195,245 +205,304 @@ function observeWidth(node, fn) {
  else window.addEventListener('resize', () => { if (!raf) raf = requestAnimationFrame(run); });
 }
 
-/* ------------------------------------------------------------------ results explorer */
+/* ------------------------------------------------------------------ per-level policy leaderboard */
 
-const SERIES = {
- domain: [{label: 'SIM', color: '#2765C5', kind: 'dot'}, {label: 'REAL', color: '#986B15', kind: 'hollow'}],
- height: [{label: '2 layers', color: '#2EC0E8', kind: 'dot'}, {label: '3 layers', color: '#6939EF', kind: 'hollow'}]
+const ALL_ROWS = DATA.rows.map(row => Object.fromEntries(DATA.fields.map((f, i) => [f, row[i]])));
+const LEVELS = Array.from(new Set(ALL_ROWS.map(r => r.layers))).sort((a, b) => a - b);
+
+const LB_META = {
+ openwam: {html: 'OpenWAM', sub: 'WAM · OpenWAM-Alpha'},
+ fastwam: {html: 'Fast-WAM', sub: 'WAM · Wan2.2-TI2V-5B'},
+ starvla: {html: 'StarVLA-<span class="tw-greek">α</span>', sub: 'VLA · Qwen3-VL-4B'},
+ pi05:    {html: '<span class="tw-greek">π</span><sub>0.5</sub>', sub: 'VLA · <span class="tw-greek">π</span><sub>0.5</sub> Base'}
 };
-const ex = {metric: 'LHPR', mode: 'domain', layer: 3, domain: 'real', focusTask: null, active: null, rows: []};
 
-function explorerRows() {
- const rows = [];
- for (const letter of LETTERS) for (const p of POLICIES) {
-  const a = ex.mode === 'domain' ? get(p.id, letter, ex.layer, 'sim') : get(p.id, letter, 2, ex.domain);
-  const b = ex.mode === 'domain' ? get(p.id, letter, ex.layer, 'real') : get(p.id, letter, 3, ex.domain);
-  rows.push({letter, policy: p, a, b});
+const lb = {
+ levelFilter: 'all', // 'all' or stringified layer number ('2', '3', ...)
+ dom: 'real',        // 'real' | 'sim'
+ met: 'LHPR',        // 'LHPR' | 'TSR' | 'ODR' | 'GSR' | 'PSR' | 'OPS'
+ sortByLevel: {},    // per-level sort column: 'overall' | 'A'..'F' | 'odr'
+ focusTask: null
+};
+
+function stackIconHtml(n) {
+ const count = Math.min(n, 6);
+ return `<span class="tw-stack-icon" aria-hidden="true">${'<i></i>'.repeat(count)}</span>`;
+}
+
+const levelSegEl = document.getElementById('level-seg');
+if (levelSegEl) {
+ levelSegEl.innerHTML = [
+  `<button type="button" class="is-on" data-lvl="all" aria-pressed="true">All Levels (${LEVELS.length})</button>`,
+  ...LEVELS.map(L => `<button type="button" data-lvl="${L}" aria-pressed="false">${stackIconHtml(L)}${L} Layers</button>`)
+ ].join('');
+ levelSegEl.querySelectorAll('button').forEach(btn => {
+  btn.addEventListener('click', () => {
+   lb.levelFilter = btn.dataset.lvl;
+   lb.focusTask = null;
+   syncLeaderboardControls();
+   renderExplorer();
+  });
+ });
+}
+
+function syncLeaderboardControls() {
+ $$('#level-seg button').forEach(b => {
+  const on = b.dataset.lvl === lb.levelFilter;
+  b.classList.toggle('is-on', on);
+  b.setAttribute('aria-pressed', String(on));
+ });
+ $$('#dom-seg button').forEach(b => {
+  const on = b.dataset.dom === lb.dom;
+  b.classList.toggle('is-on', on);
+  b.setAttribute('aria-pressed', String(on));
+ });
+ $$('#met-seg button').forEach(b => {
+  const on = b.dataset.met === lb.met;
+  b.classList.toggle('is-on', on);
+  b.setAttribute('aria-pressed', String(on));
+ });
+}
+
+$$('#dom-seg button').forEach(btn => btn.addEventListener('click', () => {
+ lb.dom = btn.dataset.dom;
+ syncLeaderboardControls();
+ renderExplorer();
+}));
+$$('#met-seg button').forEach(btn => btn.addEventListener('click', () => {
+ lb.met = btn.dataset.met;
+ syncLeaderboardControls();
+ renderExplorer();
+}));
+
+function aggLevelMetric(sub, met) {
+ if (!sub.length) return 0;
+ if (met === 'ODR') {
+  let num = 0, den = 0;
+  for (const r of sub) {
+   const w = r.C + (1 - r.TSR / 100);
+   num += r.ODR * w;
+   den += w;
+  }
+  return den > 0 ? num / den : 0;
  }
- return rows;
+ if (met === 'OPS') return sub.reduce((s, r) => s + r.C, 0);
+ return sub.reduce((s, r) => s + r[met], 0) / sub.length;
 }
-function sourceNote() {
- return ex.mode === 'domain' ? `Appendix Table ${ex.layer === 2 ? 17 : 18}` : 'Appendix Tables 17–18';
+
+function fmtLbOverall(met, val, totalOps) {
+ if (met === 'ODR') return val.toFixed(3);
+ if (met === 'OPS') return `${val.toFixed(1)}/${totalOps}`;
+ return `${val.toFixed(1)}%`;
 }
-function explorerSummary() {
- const m = METRICS[ex.metric], [A, B] = SERIES[ex.mode];
- const scope = ex.mode === 'domain' ? `${ex.layer} layers` : ex.domain.toUpperCase();
- return `${m.long} (${ex.metric}${m.unit === '%' ? ', %' : ''}; ${m.better} is better) · ${scope} · ${A.label} (dot) vs ${B.label} (square) for four policies on six tasks. Source: ${sourceNote()}.`;
+
+function fmtLbTask(met, row) {
+ if (met === 'ODR') return row.ODR.toFixed(2);
+ if (met === 'OPS') return `${row.C.toFixed(1)}/${row.planned}`;
+ return `${row[met].toFixed(1)}%`;
 }
-function renderLegend() {
- const legend = document.getElementById('explorer-legend');
- legend.textContent = '';
- for (const s of SERIES[ex.mode]) glyphSvg(el('span', {}, legend), s.kind, s.color, s.label);
- const span = el('span', {}, legend);
- const g = sv('svg', {viewBox: '0 0 14 14', 'aria-hidden': 'true'}, span);
- sv('line', {x1: 1, y1: 7, x2: 13, y2: 7, stroke: '#C3CBD4', 'stroke-width': 2.4, 'stroke-linecap': 'round'}, g);
- span.appendChild(document.createTextNode(ex.mode === 'domain' ? 'gap between domains' : 'change with height'));
+
+function renderLevelReportCard(L) {
+ const m = lb.met, d = lb.dom, other = d === 'real' ? 'sim' : 'real';
+ const dUp = d.toUpperCase(), oUp = other.toUpperCase();
+ const sortCol = lb.sortByLevel[L] || 'overall';
+
+ const plannedByTask = {};
+ let totalPlanned = 0;
+ for (const t of LETTERS) {
+  const sample = get('openwam', t, L, 'real');
+  plannedByTask[t] = sample ? sample.planned : 0;
+  totalPlanned += plannedByTask[t];
+ }
+
+ const entries = POLICIES.map(p => {
+  const realSub = LETTERS.map(t => get(p.id, t, L, 'real')).filter(Boolean);
+  const simSub  = LETTERS.map(t => get(p.id, t, L, 'sim')).filter(Boolean);
+  const activeSub = d === 'real' ? realSub : simSub;
+  const realOv = aggLevelMetric(realSub, m);
+  const simOv  = aggLevelMetric(simSub, m);
+  const taskMap = {}, otherMap = {};
+  for (const t of LETTERS) {
+   taskMap[t]  = get(p.id, t, L, d);
+   otherMap[t] = get(p.id, t, L, other);
+  }
+  const obj = {
+   pol: p,
+   meta: LB_META[p.id],
+   realOv,
+   simOv,
+   overall: d === 'real' ? realOv : simOv,
+   secondary: d === 'real' ? simOv : realOv,
+   odr: aggLevelMetric(activeSub, 'ODR'),
+   taskMap,
+   otherMap
+  };
+  for (const t of LETTERS) obj[t] = m === 'OPS' ? taskMap[t].C : taskMap[t][m];
+  return obj;
+ });
+
+ const isAsc = (sortCol === 'odr') || (m === 'ODR');
+ entries.sort((a, b) => isAsc ? (a[sortCol] - b[sortCol]) : (b[sortCol] - a[sortCol]));
+ entries.forEach((e, idx) => { e.rank = idx + 1; });
+
+ const cols = ['overall', ...LETTERS, ...(m !== 'ODR' ? ['odr'] : [])];
+ const best = {};
+ for (const c of cols) {
+  const vals = entries.map(e => e[c]);
+  const asc = (c === 'odr') || (m === 'ODR');
+  best[c] = asc ? Math.min(...vals) : Math.max(...vals);
+ }
+
+ const meanReal = entries.reduce((s, e) => s + e.realOv, 0) / entries.length;
+ const meanSim  = entries.reduce((s, e) => s + e.simOv, 0)  / entries.length;
+ const mLabel = m === 'OPS' ? 'Ops' : m;
+
+ const thSort = (key, label, extraCls = '') => {
+  const on = sortCol === key;
+  const isFocus = lb.focusTask === key;
+  const asc = (key === 'odr') || (m === 'ODR');
+  const arr = on ? `<span class="tw-arrow">${asc ? '↑' : '↓'}</span>` : '';
+  return `<th scope="col" class="is-sort ${extraCls} ${on ? 'is-active' : ''} ${isFocus ? 'is-focus-col' : ''}" data-lvl-sort="${L}:${key}">${label}${arr}</th>`;
+ };
+
+ return `<section class="tw-level-card" aria-label="${L}-Layer Benchmark Report">
+  <div class="tw-level-head">
+   <div class="tw-level-id">
+    <span class="tw-level-badge">${stackIconHtml(L)}${L}L</span>
+    <h4 class="tw-level-title">${L}-Layer Benchmark Report<span class="tw-level-sub">· ${totalPlanned} planned ops across Tasks A–F · 240 episodes / domain</span></h4>
+   </div>
+   <div class="tw-level-stats">
+    <span>${L}L Mean ${mLabel}: <b>REAL ${fmtLbOverall(m, meanReal, totalPlanned)}</b> · <b>SIM ${fmtLbOverall(m, meanSim, totalPlanned)}</b></span>
+   </div>
+  </div>
+  <div class="tw-table-scroll">
+   <table class="tw-table">
+    <thead>
+     <tr class="tw-tier-row">
+      <th colspan="2"></th>
+      <th>Level Score</th>
+      <th colspan="2" class="tw-group-sep"><span class="tw-tier-line">Easy</span></th>
+      <th colspan="2" class="tw-group-sep"><span class="tw-tier-line">Medium</span></th>
+      <th colspan="2" class="tw-group-sep"><span class="tw-tier-line">Hard</span></th>
+      ${m !== 'ODR' ? '<th class="tw-group-sep">Safety</th>' : ''}
+     </tr>
+     <tr class="tw-col-row">
+      <th scope="col" class="is-center">#</th>
+      <th scope="col" class="is-left">Policy</th>
+      ${thSort('overall', `${dUp} / ${oUp}`, 'is-left')}
+      ${LETTERS.map((t, idx) => thSort(t, `${t}<span class="tw-ops-hint">(${plannedByTask[t]})</span>`, idx % 2 === 0 ? 'tw-group-sep' : '')).join('')}
+      ${m !== 'ODR' ? thSort('odr', 'ODR ↓', 'tw-group-sep tw-odr-td') : ''}
+     </tr>
+    </thead>
+    <tbody>
+     ${entries.map(e => {
+      const p = e.pol;
+      const winOv = Math.abs(e.overall - best.overall) < 1e-6;
+      const realPct = m === 'ODR' ? Math.max(6, Math.min(100, (1 - e.realOv / 1.45) * 100))
+                    : m === 'OPS' ? Math.max(6, (e.realOv / totalPlanned) * 100)
+                    : Math.max(4, e.realOv);
+      const simPct  = m === 'ODR' ? Math.max(6, Math.min(100, (1 - e.simOv / 1.45) * 100))
+                    : m === 'OPS' ? Math.max(6, (e.simOv / totalPlanned) * 100)
+                    : Math.max(4, e.simOv);
+
+      const taskCells = LETTERS.map((t, idx) => {
+       const r = e.taskMap[t], ro = e.otherMap[t];
+       const v = e[t];
+       const win = Math.abs(v - best[t]) < 1e-6;
+       const pct = m === 'ODR' ? Math.max(4, Math.min(100, (1 - r.ODR / 3.0) * 100))
+                 : m === 'OPS' ? Math.max(4, (r.C / r.planned) * 100)
+                 : Math.max(4, r[m]);
+       const tip = `${p.name} · Task ${t} (${taskByLetter[t].name}, ${L}L) — ${dUp}: ${fmtLbTask(m, r)} | ${oUp}: ${fmtLbTask(m, ro)} | Ops: ${r.C.toFixed(1)}/${r.planned}`;
+       return `<td class="tw-task-td ${idx % 2 === 0 ? 'tw-group-sep' : ''} ${win ? 'is-best' : ''} ${lb.focusTask === t ? 'tw-focus-td' : ''}" title="${tip}">
+        <div class="tw-val">${win ? '<i class="tw-dot"></i>' : ''}${fmtLbTask(m, r)}</div>
+        <div class="tw-micro-track"><div class="tw-micro-fill" style="width:${pct.toFixed(1)}%"></div></div>
+       </td>`;
+      }).join('');
+
+      const winOdr = m !== 'ODR' && Math.abs(e.odr - best.odr) < 1e-6;
+      return `<tr class="tw-row ${e.rank === 1 ? 'is-top' : ''}">
+       <td class="tw-rank-td"><span class="tw-rank-box">0${e.rank}</span></td>
+       <td class="tw-pol-td">
+        <div class="tw-pol-line">
+         <span class="tw-glyph" data-shape="${p.shape}" style="background:${p.color};--g-col:${p.color}"></span>
+         <span class="tw-pol-name">${e.meta.html}</span>
+        </div>
+        <div class="tw-pol-sub">${e.meta.sub}</div>
+       </td>
+       <td class="tw-ov-td">
+        <div class="tw-ov-nums">
+         <span class="tw-ov-pri ${winOv ? 'is-best' : ''}">${winOv ? '<i class="tw-dot"></i>' : ''}${fmtLbOverall(m, e.overall, totalPlanned)}</span>
+         <span class="tw-ov-sec">${oUp} ${fmtLbOverall(m, e.secondary, totalPlanned)}</span>
+        </div>
+        <div class="tw-dual-bars">
+         <div class="tw-bar-bg" title="REAL: ${fmtLbOverall(m, e.realOv, totalPlanned)}"><div class="tw-bar-real" style="width:${realPct.toFixed(1)}%"></div></div>
+         <div class="tw-bar-bg" title="SIM: ${fmtLbOverall(m, e.simOv, totalPlanned)}"><div class="tw-bar-sim" style="width:${simPct.toFixed(1)}%"></div></div>
+        </div>
+       </td>
+       ${taskCells}
+       ${m !== 'ODR' ? `<td class="tw-odr-td tw-group-sep ${winOdr ? 'is-best' : ''}"><span class="tw-val">${winOdr ? '<i class="tw-dot"></i>' : ''}${e.odr.toFixed(3)}</span></td>` : ''}
+      </tr>`;
+     }).join('')}
+    </tbody>
+   </table>
+  </div>
+ </section>`;
 }
 
 function renderExplorer() {
- ex.rows = explorerRows();
- const m = METRICS[ex.metric], [A, B] = SERIES[ex.mode];
- const W = Math.max(300, explorerEl.clientWidth || 900);
- const compact = W < 620;
- const taskW = compact ? 0 : 184, polW = compact ? 82 : 98, valW = compact ? 0 : 132;
- const x0 = taskW + polW + 10, x1 = W - valW - (compact ? 12 : 24);
- const axisH = 30, rowH = compact ? 26 : 24, headH = compact ? 28 : 0, gap = compact ? 12 : 14;
- const x = v => x0 + (Math.min(v, m.max) / m.max) * (x1 - x0);
- const groupH = headH + rowH * POLICIES.length;
- const H = axisH + LETTERS.length * (groupH + gap) + 6;
-
- explorerEl.textContent = '';
- const svgEl = sv('svg', {width: W, height: H, viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': explorerSummary()}, explorerEl);
-
- // group bands
- LETTERS.forEach((letter, gi) => {
-  const top = axisH + gi * (groupH + gap);
-  const cls = ex.focusTask === letter ? 'group-band is-focus' : 'group-band';
-  if (gi % 2 === 0 || ex.focusTask === letter) sv('rect', {class: cls, x: 0, y: top - gap / 2 + 2, width: W, height: groupH + gap - 4, rx: 8}, svgEl);
+ const shownLevels = lb.levelFilter === 'all' ? LEVELS : [Number(lb.levelFilter)];
+ explorerEl.innerHTML = shownLevels.map(L => renderLevelReportCard(L)).join('');
+ explorerEl.querySelectorAll('[data-lvl-sort]').forEach(th => {
+  th.addEventListener('click', () => {
+   const [lvl, col] = th.dataset.lvlSort.split(':');
+   lb.sortByLevel[Number(lvl)] = col;
+   lb.focusTask = LETTERS.includes(col) ? col : null;
+   renderExplorer();
+  });
  });
- // grid and ticks
- for (let v = 0; v <= m.max + 1e-9; v += m.step) {
-  sv('line', {x1: x(v), x2: x(v), y1: axisH - 6, y2: H - 4, stroke: '#E5E9ED', 'stroke-width': 1}, svgEl);
-  sv('text', {class: 'tick', x: x(v), y: axisH - 12, 'text-anchor': 'middle'}, svgEl, m.unit === '%' ? `${v}%` : String(v));
- }
- if (!compact) {
-  sv('text', {x: W - valW + 58, y: axisH - 12, 'text-anchor': 'end', class: 'ink', 'font-weight': 600}, svgEl, A.label);
-  sv('text', {x: W - 6, y: axisH - 12, 'text-anchor': 'end', class: 'ink', 'font-weight': 600}, svgEl, B.label);
- }
-
- const rowsLayer = sv('g', {}, svgEl);
- ex.rows.forEach((row, i) => {
-  const gi = Math.floor(i / POLICIES.length), pi = i % POLICIES.length;
-  const top = axisH + gi * (groupH + gap);
-  const t = taskByLetter[row.letter];
-  if (pi === 0) {
-   const focus = ex.focusTask === row.letter ? ' is-focus-label' : '';
-   if (compact) {
-    const head = sv('text', {x: 4, y: top + 18, class: 'ink' + focus, 'font-weight': 700, 'font-size': 13}, rowsLayer);
-    sv('tspan', {class: 'is-focus-label', fill: '#0866D9'}, head, `${t.letter}  `);
-    sv('tspan', {}, head, `${t.name} · ${t.level}`);
-   } else {
-    const cy = top + groupH / 2;
-    sv('text', {x: 4, y: cy + 1, 'font-size': 20, 'font-weight': 700, fill: '#0866D9'}, rowsLayer, t.letter);
-    sv('text', {x: 30, y: cy - 3, class: 'ink' + focus, 'font-weight': 600, 'font-size': 13.5}, rowsLayer, t.name);
-    sv('text', {x: 30, y: cy + 14, 'font-size': 12}, rowsLayer, t.level);
-   }
-  }
-  const cy = top + headH + pi * rowH + rowH / 2;
-  const g = sv('g', {class: 'row' + (ex.active === i ? ' is-active' : ''), 'data-i': i}, rowsLayer);
-  sv('rect', {class: 'row-hit', x: compact ? 0 : taskW - 6, y: cy - rowH / 2 + 1, width: W - (compact ? 0 : taskW - 6), height: rowH - 2, rx: 6}, g);
-  policyNameSvg(row.policy, sv('text', {x: compact ? 6 : taskW, y: cy + 4, class: 'ink', 'font-size': 13}, g));
-  const va = row.a[ex.metric], vb = row.b[ex.metric];
-  const xa = x(va), xb = x(vb);
-  sv('line', {x1: xa, x2: xb, y1: cy, y2: cy, stroke: '#C3CBD4', 'stroke-width': 2.4, 'stroke-linecap': 'round'}, g);
-  sv('circle', {cx: xa, cy, r: 4.8, fill: A.color, stroke: '#fff', 'stroke-width': 1.5}, g);
-  sv('rect', {x: xb - 5.5, y: cy - 5.5, width: 11, height: 11, fill: 'none', stroke: B.color, 'stroke-width': 2.2}, g);
-  if (!compact) {
-   sv('text', {class: 'tick ink', x: W - valW + 58, y: cy + 4, 'text-anchor': 'end'}, g, fmt(ex.metric, va));
-   sv('text', {class: 'tick ink', x: W - 6, y: cy + 4, 'text-anchor': 'end'}, g, fmt(ex.metric, vb));
-  }
-  row.cy = cy; row.xa = xa; row.xb = xb;
- });
-
- document.getElementById('explorer-summary').textContent = explorerSummary();
- renderLegend();
- renderExplorerTable();
- if (ex.active != null) showExplorerTip(ex.active);
- else tooltipFor(explorerEl).hidden = true;
 }
-
-function showExplorerTip(i, px) {
- const row = ex.rows[i]; if (!row) return;
- ex.active = i;
- $$('.row', explorerEl).forEach(g => g.classList.toggle('is-active', Number(g.dataset.i) === i));
- const [A, B] = SERIES[ex.mode];
- const t = taskByLetter[row.letter];
- const tip = tooltipFor(explorerEl);
- tip.textContent = '';
- const title = el('div', {class: 'tt-title'}, tip);
- policyName(row.policy, title);
- title.appendChild(document.createTextNode(` · Task ${row.letter}`));
- el('div', {class: 'tt-sub'}, tip, `${t.name} · ${ex.mode === 'domain' ? `${ex.layer} layers` : ex.domain.toUpperCase()}`);
- const table = el('table', {}, tip);
- const head = el('tr', {}, el('thead', {}, table));
- el('th', {scope: 'col'}, head, '');
- for (const s of [A, B]) { const th = el('th', {scope: 'col'}, head); keyLine(th, s.color); th.appendChild(document.createTextNode(s.label)); }
- const body = el('tbody', {}, table);
- for (const k of METRIC_ORDER) {
-  const tr = el('tr', {class: k === ex.metric ? 'is-metric' : ''}, body);
-  el('th', {scope: 'row'}, tr, k);
-  el('td', {}, tr, fmt(k, row.a[k]));
-  el('td', {}, tr, fmt(k, row.b[k]));
- }
- const tr = el('tr', {}, body);
- el('th', {scope: 'row'}, tr, 'Ops / episode');
- el('td', {}, tr, `${row.a.C.toFixed(1)} / ${row.a.planned}`);
- el('td', {}, tr, `${row.b.C.toFixed(1)} / ${row.b.planned}`);
- const anchorX = px != null ? px : Math.max(row.xa, row.xb);
- placeTooltip(explorerEl, tip, anchorX, row.cy);
- if (keyboardMode) document.getElementById('explorer-live').textContent = `${row.policy.name}, Task ${row.letter} ${t.name}: ${ex.metric} ${A.label} ${fmt(ex.metric, row.a[ex.metric])}, ${B.label} ${fmt(ex.metric, row.b[ex.metric])}.`;
-}
-function hideExplorerTip() {
- ex.active = null;
- tooltipFor(explorerEl).hidden = true;
- $$('.row', explorerEl).forEach(g => g.classList.remove('is-active'));
-}
-
-function renderExplorerTable() {
- const box = document.getElementById('explorer-table');
- box.textContent = '';
- const [A, B] = SERIES[ex.mode], m = METRICS[ex.metric];
- const table = el('table', {}, box);
- el('caption', {}, table, `${m.long} (${ex.metric}), ${ex.mode === 'domain' ? `${ex.layer} layers` : ex.domain.toUpperCase()}. Source: ${sourceNote()}.`);
- const head = el('tr', {}, el('thead', {}, table));
- for (const h of ['Task', 'Policy', A.label, B.label]) el('th', {scope: 'col'}, head, h);
- const body = el('tbody', {}, table);
- for (const row of ex.rows) {
-  const tr = el('tr', {}, body);
-  el('th', {scope: 'row'}, tr, `${row.letter} · ${taskByLetter[row.letter].name}`);
-  policyName(row.policy, el('td', {class: 'left'}, tr));
-  el('td', {}, tr, fmt(ex.metric, row.a[ex.metric]));
-  el('td', {}, tr, fmt(ex.metric, row.b[ex.metric]));
- }
-}
-
-function syncExplorerControls() {
- setPressed('[data-metric]', 'data-metric', ex.metric);
- setPressed('[data-mode]', 'data-mode', ex.mode);
- setPressed('[data-ex-layer]', 'data-ex-layer', ex.layer);
- setPressed('[data-ex-domain]', 'data-ex-domain', ex.domain);
- document.getElementById('height-control').hidden = ex.mode !== 'domain';
- document.getElementById('domain-control').hidden = ex.mode !== 'height';
-}
-function setExplorer(patch, activeKey) {
- Object.assign(ex, patch);
- ex.active = null;
- if (activeKey) {
-  const [pid, letter] = activeKey.split('|');
-  ex.active = LETTERS.indexOf(letter) * POLICIES.length + POLICIES.findIndex(p => p.id === pid);
- }
- syncExplorerControls();
- renderExplorer();
-}
-
-$$('[data-metric]').forEach(b => b.addEventListener('click', () => setExplorer({metric: b.dataset.metric})));
-$$('[data-mode]').forEach(b => b.addEventListener('click', () => setExplorer({mode: b.dataset.mode})));
-$$('[data-ex-layer]').forEach(b => b.addEventListener('click', () => setExplorer({layer: Number(b.dataset.exLayer)})));
-$$('[data-ex-domain]').forEach(b => b.addEventListener('click', () => setExplorer({domain: b.dataset.exDomain})));
-
-function rowFromEvent(e) {
- const g = e.target.closest && e.target.closest('.row');
- return g ? Number(g.dataset.i) : null;
-}
-function localX(e, node) { return e.clientX - node.getBoundingClientRect().left; }
-explorerEl.addEventListener('pointermove', e => {
- if (e.pointerType === 'touch') return;
- const i = rowFromEvent(e);
- if (i == null) { hideExplorerTip(); return; }
- showExplorerTip(i, localX(e, explorerEl));
-});
-explorerEl.addEventListener('pointerleave', e => { if (e.pointerType !== 'touch' && !keyboardMode) hideExplorerTip(); });
-explorerEl.addEventListener('pointerdown', e => {
- if (e.pointerType !== 'touch') return;
- const i = rowFromEvent(e);
- if (i == null || i === ex.active) hideExplorerTip(); else showExplorerTip(i, localX(e, explorerEl));
-});
-explorerEl.addEventListener('focus', () => { if (ex.active == null && keyboardMode) showExplorerTip(0); });
-explorerEl.addEventListener('blur', hideExplorerTip);
-explorerEl.addEventListener('keydown', e => {
- const n = ex.rows.length; let i = ex.active == null ? -1 : ex.active;
- if (e.key === 'ArrowDown' || e.key === 'ArrowRight') i = Math.min(n - 1, i + 1);
- else if (e.key === 'ArrowUp' || e.key === 'ArrowLeft') i = Math.max(0, i - 1);
- else if (e.key === 'Home') i = 0;
- else if (e.key === 'End') i = n - 1;
- else if (e.key === 'Escape') { hideExplorerTip(); return; }
- else return;
- e.preventDefault(); keyboardMode = true; showExplorerTip(i);
-});
-document.addEventListener('pointerdown', e => {
- if (e.pointerType === 'touch' && !explorerEl.contains(e.target)) hideExplorerTip();
-});
 
 function focusChart(node) {
  scrollToEl(node.closest('.chart-card'));
- node.focus({preventScroll: true});
 }
 const compareBtn = document.getElementById('task-compare');
 if (compareBtn) compareBtn.addEventListener('click', () => {
- setExplorer({mode: 'domain', layer, focusTask: tasks[task].letter});
+ const letter = tasks[task].letter;
+ lb.levelFilter = String(layer);
+ lb.focusTask = letter;
+ lb.sortByLevel[layer] = letter;
+ syncLeaderboardControls();
+ renderExplorer();
  focusChart(explorerEl);
 });
 $$('[data-show]').forEach(b => b.addEventListener('click', () => {
  const what = b.dataset.show;
- if (what === 'partial') { setExplorer({metric: 'LHPR', mode: 'domain', layer: 3, focusTask: 'D'}, 'fastwam|D'); focusChart(explorerEl); }
- else if (what === 'height') { setExplorer({metric: 'LHPR', mode: 'height', focusTask: null}); focusChart(explorerEl); }
- else if (what === 'correspondence') { focusChart(scatterEl); }
+ if (what === 'partial') {
+  lb.levelFilter = '3';
+  lb.dom = 'real';
+  lb.met = 'LHPR';
+  lb.focusTask = 'D';
+  lb.sortByLevel[3] = 'D';
+  syncLeaderboardControls();
+  renderExplorer();
+  focusChart(explorerEl);
+ } else if (what === 'height') {
+  lb.levelFilter = 'all';
+  lb.met = 'LHPR';
+  lb.focusTask = null;
+  syncLeaderboardControls();
+  renderExplorer();
+  focusChart(explorerEl);
+ } else if (what === 'correspondence') {
+  focusChart(scatterEl);
+  scatterEl.focus({preventScroll: true});
+ }
 }));
 
 /* ------------------------------------------------------------------ SIM-REAL scatter */
 
 const sc = {visible: new Set(POLICIES.map(p => p.id)), layer: 'all', active: null, points: []};
-for (const p of POLICIES) for (const layers of [2, 3]) for (const letter of LETTERS) {
+for (const p of POLICIES) for (const layers of LEVELS) for (const letter of LETTERS) {
  const s = get(p.id, letter, layers, 'sim'), r = get(p.id, letter, layers, 'real');
  sc.points.push({policy: p, letter, layers, sim: s.C, real: r.C, planned: s.planned, lhprSim: s.LHPR, lhprReal: r.LHPR});
 }
@@ -443,7 +512,7 @@ const chipBox = document.getElementById('policy-chips');
 for (const p of POLICIES) {
  const b = el('button', {type: 'button', 'aria-pressed': 'true', 'data-policy-chip': p.id}, chipBox);
  glyphSvg(b, p.shape, p.color);
- policyName(p, b);
+ policyName(p, el('span', {}, b));
  b.addEventListener('click', () => {
   if (sc.visible.has(p.id)) sc.visible.delete(p.id); else sc.visible.add(p.id);
   if (!sc.visible.size) POLICIES.forEach(q => sc.visible.add(q.id));
@@ -557,23 +626,82 @@ scatterEl.addEventListener('keydown', e => {
  e.preventDefault(); keyboardMode = true; showScatterTip(order[k]);
 });
 
-function renderScatterTable(shown) {
+function renderScatterTable() {
  const box = document.getElementById('scatter-table');
- box.textContent = '';
- const table = el('table', {}, box);
- el('caption', {}, table, 'Mean successful operations per episode (ten episodes per domain). Source: Appendix Tables 19–20; planned operations from Table 5.');
- const head = el('tr', {}, el('thead', {}, table));
- for (const h of ['Policy', 'Task', 'Layers', 'SIM', 'REAL', 'Planned']) el('th', {scope: 'col'}, head, h);
- const body = el('tbody', {}, table);
- for (const pt of shown) {
-  const tr = el('tr', {}, body);
-  policyName(pt.policy, el('th', {scope: 'row'}, tr));
-  el('td', {class: 'left'}, tr, `${pt.letter} · ${taskByLetter[pt.letter].name}`);
-  el('td', {}, tr, String(pt.layers));
-  el('td', {}, tr, pt.sim.toFixed(1));
-  el('td', {}, tr, pt.real.toFixed(1));
-  el('td', {}, tr, String(pt.planned));
- }
+ if (!box) return;
+ const shownLevels = sc.layer === 'all' ? LEVELS : [Number(sc.layer)];
+ const activePols = POLICIES.filter(p => sc.visible.has(p.id));
+ box.innerHTML = `<div class="tw-step-levels">${shownLevels.map(L => {
+  const plannedByTask = {};
+  let totalPlanned = 0;
+  for (const t of LETTERS) {
+   const s = get('openwam', t, L, 'real');
+   plannedByTask[t] = s ? s.planned : 0;
+   totalPlanned += plannedByTask[t];
+  }
+  const entries = activePols.map(p => {
+   let simSum = 0, realSum = 0;
+   const pairs = {};
+   for (const t of LETTERS) {
+    const rs = get(p.id, t, L, 'sim'), rr = get(p.id, t, L, 'real');
+    simSum += rs.C; realSum += rr.C;
+    pairs[t] = {sim: rs.C, real: rr.C, planned: rr.planned};
+   }
+   return {pol: p, meta: LB_META[p.id], simSum, realSum, pairs};
+  }).sort((a, b) => b.realSum - a.realSum);
+  const bestReal = Math.max(...entries.map(e => e.realSum));
+  const bestTask = {};
+  for (const t of LETTERS) bestTask[t] = Math.max(...entries.map(e => e.pairs[t].real));
+
+  return `<section class="tw-level-card" aria-label="${L}-Layer Step Counts">
+   <div class="tw-level-head">
+    <div class="tw-level-id">
+     <span class="tw-level-badge">${stackIconHtml(L)}${L}L</span>
+     <h4 class="tw-level-title">${L}-Layer Successful Operations per Episode<span class="tw-level-sub">· REAL (SIM) out of ${totalPlanned} planned ops</span></h4>
+    </div>
+    <div class="tw-level-stats"><span>Appendix Tables 19–20</span></div>
+   </div>
+   <div class="tw-table-scroll">
+    <table class="tw-table">
+     <thead>
+      <tr class="tw-col-row">
+       <th scope="col" class="is-center">#</th>
+       <th scope="col" class="is-left">Policy</th>
+       <th scope="col" class="is-left">Total REAL (SIM)</th>
+       ${LETTERS.map((t, idx) => `<th scope="col" class="${idx % 2 === 0 ? 'tw-group-sep' : ''}">${t}<span class="tw-ops-hint">(/${plannedByTask[t]})</span></th>`).join('')}
+      </tr>
+     </thead>
+     <tbody>
+      ${entries.map((e, idx) => {
+       const rank = idx + 1;
+       const winTot = entries.length > 1 && Math.abs(e.realSum - bestReal) < 1e-6;
+       return `<tr class="tw-row ${rank === 1 ? 'is-top' : ''}">
+        <td class="tw-rank-td"><span class="tw-rank-box">0${rank}</span></td>
+        <td class="tw-pol-td">
+         <div class="tw-pol-line">
+          <span class="tw-glyph" data-shape="${e.pol.shape}" style="background:${e.pol.color};--g-col:${e.pol.color}"></span>
+          <span class="tw-pol-name">${e.meta.html}</span>
+         </div>
+        </td>
+        <td class="tw-ov-td">
+         <span class="tw-ov-pri ${winTot ? 'is-best' : ''}">${winTot ? '<i class="tw-dot"></i>' : ''}${e.realSum.toFixed(1)}/${totalPlanned}</span>
+         <span class="tw-ov-sec"> (SIM ${e.simSum.toFixed(1)})</span>
+        </td>
+        ${LETTERS.map((t, ti) => {
+         const pr = e.pairs[t];
+         const win = entries.length > 1 && Math.abs(pr.real - bestTask[t]) < 1e-6;
+         return `<td class="tw-task-td ${ti % 2 === 0 ? 'tw-group-sep' : ''} ${win ? 'is-best' : ''}">
+          <span class="tw-val">${win ? '<i class="tw-dot"></i>' : ''}${pr.real.toFixed(1)}</span>
+          <span class="tw-step-subpair"> (${pr.sim.toFixed(1)})</span>
+         </td>`;
+        }).join('')}
+       </tr>`;
+      }).join('')}
+     </tbody>
+    </table>
+   </div>
+  </section>`;
+ }).join('')}</div>`;
 }
 
 const paperView = document.getElementById('paper-view');
@@ -586,9 +714,7 @@ $$('[data-view]').forEach(b => b.addEventListener('click', () => {
  document.getElementById('scatter-summary').hidden = paper;
 }));
 
-syncExplorerControls();
 renderExplorer();
 renderScatter();
-observeWidth(explorerEl, renderExplorer);
 observeWidth(scatterEl, renderScatter);
 })();

@@ -13,7 +13,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="assets/favicon.png" type="image/png">
 <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
-<link rel="stylesheet" href="style.css?v=teaser-202612">
+<link rel="stylesheet" href="style.css?v=leaderboard-202612">
 </head>
 <body>
 <a class="skip" href="#abstract">Skip to content</a>
@@ -152,7 +152,7 @@
   <div class="section-head">
    <p class="eyebrow">Evaluation</p>
    <h2>Look beyond the final outcome.</h2>
-   <p>Two VLAs (π<sub>0.5</sub>, StarVLA-α) and two WAMs (Fast-WAM, OpenWAM) are trained separately on REAL and SIM demonstrations and evaluated in their own domain, with matched architectures, tasks, and scoring. Each setting runs ten episodes per domain: 960 episodes in total.</p>
+   <p>Two VLAs (<span class="tw-greek">π</span><sub>0.5</sub>, StarVLA-<span class="tw-greek">α</span>) and two WAMs (Fast-WAM, OpenWAM) are trained separately on REAL and SIM demonstrations and evaluated in their own domain, with matched architectures, tasks, and scoring. Each setting runs ten episodes per domain: 960 episodes in total.</p>
   </div>
   <dl class="metrics">
    <div><dt>TSR <span>↑</span></dt><dd>Task success rate: all prescribed operations completed with a stable final arrangement.</dd></div>
@@ -167,13 +167,13 @@
     <p class="finding-no">Finding 1</p>
     <h3>Progress reveals partial completion.</h3>
     <p>The 31 settings with no successful episode still span <strong>11.9–77.5% LHPR</strong>. Fast-WAM completes 3.1 of four operations on average on REAL Task D (3 layers) while failing all ten episodes.</p>
-    <button type="button" class="text-button" data-show="partial">Show in the explorer <span aria-hidden="true">→</span></button>
+    <button type="button" class="text-button" data-show="partial">Show in 3L leaderboard <span aria-hidden="true">→</span></button>
    </article>
    <article>
     <p class="finding-no">Finding 2</p>
     <h3>Taller towers lower completion.</h3>
     <p>Mean LHPR falls from <strong>79.62% to 63.19%</strong> from two to three layers, with decreases in five of six tasks. B, E, and F drop by 27.50, 33.54, and 28.59 points.</p>
-    <button type="button" class="text-button" data-show="height">Compare heights <span aria-hidden="true">→</span></button>
+    <button type="button" class="text-button" data-show="height">Compare 2L &amp; 3L reports <span aria-hidden="true">→</span></button>
    </article>
    <article>
     <p class="finding-no">Finding 3</p>
@@ -186,30 +186,45 @@
   <div class="chart-card" id="explorer">
    <div class="chart-head">
     <div>
-     <h3>Results explorer</h3>
-     <p class="fine">Every policy on every task. Values from Appendix Tables 17–18; each mark is a ten-episode result.</p>
+     <h3>Policy leaderboard by tower height</h3>
+     <p class="fine">Separate per-level benchmark reports across Reality and aligned Simulation (Appendix Tables 17–20; ten episodes per setting). Structured per level to scale as taller tower heights are added.</p>
     </div>
    </div>
-   <div class="controls" aria-label="Explorer controls">
-    <div class="control"><span class="control-label" id="metric-label">Metric</span><div class="segmented" role="group" aria-labelledby="metric-label">
-     <button type="button" data-metric="LHPR" aria-pressed="true">LHPR</button><button type="button" data-metric="TSR" aria-pressed="false">TSR</button><button type="button" data-metric="ODR" aria-pressed="false">ODR</button><button type="button" data-metric="GSR" aria-pressed="false">GSR</button><button type="button" data-metric="PSR" aria-pressed="false">PSR</button>
-    </div></div>
-    <div class="control"><span class="control-label" id="mode-label">Compare</span><div class="segmented" role="group" aria-labelledby="mode-label">
-     <button type="button" data-mode="domain" aria-pressed="true">SIM vs REAL</button><button type="button" data-mode="height" aria-pressed="false">2 vs 3 layers</button>
-    </div></div>
-    <div class="control" id="height-control"><span class="control-label" id="height-label">Height</span><div class="segmented" role="group" aria-labelledby="height-label">
-     <button type="button" data-ex-layer="2" aria-pressed="false">2 layers</button><button type="button" data-ex-layer="3" aria-pressed="true">3 layers</button>
-    </div></div>
-    <div class="control" id="domain-control" hidden><span class="control-label" id="domain-label">Domain</span><div class="segmented" role="group" aria-labelledby="domain-label">
-     <button type="button" data-ex-domain="sim" aria-pressed="false">SIM</button><button type="button" data-ex-domain="real" aria-pressed="true">REAL</button>
-    </div></div>
+   <div class="tw-top-rail" aria-label="Leaderboard controls">
+    <div class="tw-rail-group">
+     <span class="control-label">Level</span>
+     <div class="tw-seg" id="level-seg" role="group" aria-label="Tower height level"></div>
+    </div>
+    <div class="tw-rail-group">
+     <span class="control-label">Rank by</span>
+     <div class="tw-seg" id="dom-seg" role="group" aria-label="Primary ranking domain">
+      <button type="button" class="is-on" data-dom="real" aria-pressed="true">REAL</button>
+      <button type="button" data-dom="sim" aria-pressed="false">SIM</button>
+     </div>
+    </div>
+    <div class="tw-rail-group">
+     <span class="control-label">Metric</span>
+     <div class="tw-seg" id="met-seg" role="group" aria-label="Metric">
+      <button type="button" class="is-on" data-met="LHPR" aria-pressed="true">LHPR ↑</button>
+      <button type="button" data-met="TSR" aria-pressed="false">TSR ↑</button>
+      <button type="button" data-met="ODR" aria-pressed="false">ODR ↓</button>
+      <button type="button" data-met="GSR" aria-pressed="false">GSR ↑</button>
+      <button type="button" data-met="PSR" aria-pressed="false">PSR ↑</button>
+      <button type="button" data-met="OPS" aria-pressed="false">Ops</button>
+     </div>
+    </div>
+    <div class="tw-bar-legend" aria-hidden="true">
+     <span class="tw-key"><i class="tw-sw-real"></i>REAL</span>
+     <span class="tw-key"><i class="tw-sw-sim"></i>SIM</span>
+    </div>
    </div>
-   <div class="legend" id="explorer-legend" aria-hidden="true"></div>
-   <p class="chart-summary" id="explorer-summary" aria-live="polite"></p>
    <p class="sr-only" id="explorer-live" aria-live="polite"></p>
-   <div class="chart" id="explorer-chart" tabindex="0" role="group" aria-roledescription="chart" aria-label="Results explorer chart. Use the arrow keys to move between rows." aria-describedby="explorer-summary"></div>
-   <noscript><p class="fine">The interactive chart needs JavaScript. All values are in Appendix Tables 17–20 of the forthcoming paper.</p></noscript>
-   <details class="data-table"><summary>Show the data table</summary><div id="explorer-table"></div></details>
+   <div id="explorer-chart" class="tw-levels-stack"></div>
+   <div class="tw-foot-note">
+    <span>Tasks: <b>A</b> Cross Transfer · <b>B</b> Two-Block Transfer · <b>C</b> Extract &amp; Stack · <b>D</b> Lateral Insertion · <b>E</b> Layerwise Pushdown · <b>F</b> Tool-Assisted Extraction (parentheses show planned ops at that height).</span>
+    <span><i class="tw-dot" aria-hidden="true"></i>marks column best · Click any column header to sort</span>
+   </div>
+   <noscript><p class="fine">The interactive leaderboard requires JavaScript. All values are in Appendix Tables 17–20 of the forthcoming paper.</p></noscript>
   </div>
 
   <div class="chart-card" id="correspondence">
@@ -247,8 +262,8 @@
       <caption>Per policy, as reported in Figure 4</caption>
       <thead><tr><th scope="col">Policy</th><th scope="col">Pearson <i>r</i></th><th scope="col">MMRV contrib.</th></tr></thead>
       <tbody>
-       <tr data-policy="pi05"><th scope="row"><i class="glyph" data-shape="circle" aria-hidden="true"></i>π<sub>0.5</sub></th><td>0.928</td><td>0.0910</td></tr>
-       <tr data-policy="starvla"><th scope="row"><i class="glyph" data-shape="triangle" aria-hidden="true"></i>StarVLA-α</th><td>0.917</td><td>0.1361</td></tr>
+       <tr data-policy="pi05"><th scope="row"><i class="glyph" data-shape="circle" aria-hidden="true"></i><span class="tw-greek">π</span><sub>0.5</sub></th><td>0.928</td><td>0.0910</td></tr>
+       <tr data-policy="starvla"><th scope="row"><i class="glyph" data-shape="triangle" aria-hidden="true"></i>StarVLA-<span class="tw-greek">α</span></th><td>0.917</td><td>0.1361</td></tr>
        <tr data-policy="openwam"><th scope="row"><i class="glyph" data-shape="diamond" aria-hidden="true"></i>OpenWAM</th><td>0.855</td><td>0.1583</td></tr>
        <tr data-policy="fastwam"><th scope="row"><i class="glyph" data-shape="square" aria-hidden="true"></i>Fast-WAM</th><td>0.907</td><td>0.1014</td></tr>
       </tbody>
@@ -258,16 +273,16 @@
       <thead><tr><th scope="col">Policy</th><th scope="col">SIM</th><th scope="col">REAL</th><th scope="col">Rank</th></tr></thead>
       <tbody>
        <tr><th scope="row">OpenWAM</th><td>0.386</td><td><b>0.296</b></td><td>2 → 1</td></tr>
-       <tr><th scope="row">StarVLA-α</th><td><b>0.369</b></td><td>0.428</td><td>1 → 2</td></tr>
+       <tr><th scope="row">StarVLA-<span class="tw-greek">α</span></th><td><b>0.369</b></td><td>0.428</td><td>1 → 2</td></tr>
        <tr><th scope="row">Fast-WAM</th><td>0.502</td><td>0.493</td><td>3 → 3</td></tr>
-       <tr><th scope="row">π<sub>0.5</sub></th><td>0.851</td><td>0.556</td><td>4 → 4</td></tr>
+       <tr><th scope="row"><span class="tw-greek">π</span><sub>0.5</sub></th><td>0.851</td><td>0.556</td><td>4 → 4</td></tr>
       </tbody>
      </table>
      <p class="fine">Policies are trained and evaluated separately in each domain. Correlated progress describes aggregate correspondence; it does not imply equal performance or zero-shot transfer.</p>
      <p class="fine">Full SIM–REAL analysis will be available in the paper.</p>
     </aside>
    </div>
-   <details class="data-table"><summary>Show the data table</summary><div id="scatter-table"></div></details>
+   <details class="tw-details"><summary>Show per-level step leaderboard (Tables 19–20)</summary><div id="scatter-table"></div></details>
   </div>
  </div>
 </section>
@@ -305,7 +320,7 @@
   <nav aria-label="Footer"><a href="https://huggingface.co/datasets/tower-benchmark/TOWER-SimData">Dataset</a><a href="https://github.com/tower-benchmark/TOWER">Code</a><a href="https://docs.tower-benchmark.com/">Docs</a><a href="#top">Back to top <span aria-hidden="true">↑</span></a></nav>
  </div>
 </footer>
-<script src="data.js"></script>
-<script src="app.js"></script>
+<script src="data.js?v=leaderboard-202612"></script>
+<script src="app.js?v=leaderboard-202612"></script>
 </body>
 </html>
