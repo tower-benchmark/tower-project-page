@@ -138,6 +138,7 @@ sup{font-size:.68em;line-height:0}
 .stats dd{margin:0;font-size:34px;line-height:1.1;font-weight:700;color:var(--ink);letter-spacing:-.02em}
 .paper-figure{margin:48px 0 0}
 .paper-figure img{width:100%;height:auto;background:#fff;border:1px solid var(--line);border-radius:12px;padding:clamp(6px,1.2vw,14px)}
+.paper-figure.bleed img{padding:0}
 .paper-figure figcaption,.paper-view figcaption{font-size:14px;color:var(--muted);max-width:880px;margin-top:14px}
 .paper-figure figcaption b,.paper-view figcaption b{color:var(--ink)}
 
