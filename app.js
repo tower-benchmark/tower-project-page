@@ -77,6 +77,7 @@ if (trailerVideo) {
   const syncMuteUi = () => {
    const soundOn = !trailerVideo.muted && trailerVideo.volume > 0;
    unmuteBtn.setAttribute('aria-pressed', String(soundOn));
+   unmuteBtn.setAttribute('aria-label', soundOn ? 'Mute trailer audio' : 'Unmute trailer audio');
    unmuteBtn.textContent = soundOn ? '🔊 Sound on' : '🔇 Unmute';
   };
   unmuteBtn.addEventListener('click', () => {
@@ -204,7 +205,7 @@ function updateTask(shouldPlay = false) {
  const nextPoster = `assets/${mediaKey}.jpg`;
  if (player && player.getAttribute('poster') !== nextPoster) player.setAttribute('poster', nextPoster);
  if (player) player.classList.toggle('cinematic', cinematic);
- setText('task-media-caption', cinematic ? 'Simulation · 3 layers · scripted demonstration · edited recorded-state replay; auto-cycles A → F.' : 'Real-world recording · four synchronized camera views · original speed; auto-cycles A → F.');
+ setText('task-media-caption', cinematic ? 'Simulation · 3 layers · scripted demonstration · edited recorded-state replay; speed labeled in each shot · auto-cycles A → F.' : 'Real-world recording · four synchronized camera views · original speed · auto-cycles A → F.');
  document.querySelectorAll('[data-media]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.media === mediaMode)));
  document.querySelectorAll('[data-layer]').forEach(b => { b.disabled = cinematic && b.dataset.layer === '2'; });
  if (player) player.setAttribute('aria-label', `${t.name}, ${layer} layers, ${cinematic ? 'cinematic simulation' : 'real-world four camera views'}`);
@@ -283,7 +284,7 @@ const explorerEl = document.getElementById('explorer-chart');
 const scatterEl = document.getElementById('scatter-chart');
 if (!DATA || !explorerEl || !scatterEl || !document.createElementNS) return;
 
-// Colours and marker shapes follow the paper's Figure 4; order follows Appendix Tables 17-20.
+// Colours and marker shapes follow the paper's Figure 4; order follows Appendix Tables 18-21.
 const POLICIES = [
  {id: 'pi05', name: 'π0.5', base: 'π', sub: '0.5', color: '#36C2F2', shape: 'circle'},
  {id: 'starvla', name: 'StarVLA-α', color: '#6D3DEB', shape: 'triangle'},
@@ -373,7 +374,7 @@ const LEVELS = Array.from(new Set(ALL_ROWS.map(r => r.layers))).sort((a, b) => a
 const LB_META = {
  openwam: {html: 'OpenWAM', sub: 'WAM · OpenWAM-Alpha'},
  fastwam: {html: 'Fast-WAM', sub: 'WAM · Wan2.2-TI2V-5B'},
- starvla: {html: 'StarVLA-<span class="tw-greek">α</span>', sub: 'VLA · Qwen3-VL-4B'},
+ starvla: {html: 'StarVLA-<span class="tw-greek">α</span>', sub: 'VLA · Qwen3-VL-4B-Instruct'},
  pi05:    {html: '<span class="tw-greek">π</span><sub>0.5</sub>', sub: 'VLA · <span class="tw-greek">π</span><sub>0.5</sub> Base'}
 };
 
@@ -435,19 +436,36 @@ $$('#met-seg button').forEach(btn => btn.addEventListener('click', () => {
  renderExplorer();
 }));
 
+function exactTaskMetric(r, met) {
+ if (r.C10 != null) {
+  if (met === 'TSR')  return (r.S10 / 10) * 100;
+  if (met === 'GSR')  return (r.G10 / (10 * r.nG)) * 100;
+  if (met === 'PSR')  return (r.P10 / (10 * r.nP)) * 100;
+  if (met === 'LHPR') return (r.C10 / (10 * r.planned)) * 100;
+  if (met === 'ODR')  return r.D10 / (r.C10 + (10 - r.S10));
+  if (met === 'OPS')  return r.C10 / 10;
+ }
+ return met === 'OPS' ? r.C : r[met];
+}
+
 function aggLevelMetric(sub, met) {
  if (!sub.length) return 0;
  if (met === 'ODR') {
   let num = 0, den = 0;
   for (const r of sub) {
-   const w = r.C + (1 - r.TSR / 100);
-   num += r.ODR * w;
-   den += w;
+   if (r.D10 != null) {
+    num += r.D10;
+    den += r.C10 + (10 - r.S10);
+   } else {
+    const w = r.C + (1 - r.TSR / 100);
+    num += r.ODR * w;
+    den += w;
+   }
   }
   return den > 0 ? num / den : 0;
  }
- if (met === 'OPS') return sub.reduce((s, r) => s + r.C, 0);
- return sub.reduce((s, r) => s + r[met], 0) / sub.length;
+ if (met === 'OPS') return sub.reduce((s, r) => s + exactTaskMetric(r, 'OPS'), 0);
+ return sub.reduce((s, r) => s + exactTaskMetric(r, met), 0) / sub.length;
 }
 
 function fmtLbOverall(met, val, totalOps) {
@@ -497,13 +515,16 @@ function renderLevelReportCard(L) {
    taskMap,
    otherMap
   };
-  for (const t of LETTERS) obj[t] = m === 'OPS' ? taskMap[t].C : taskMap[t][m];
+  for (const t of LETTERS) obj[t] = exactTaskMetric(taskMap[t], m);
   return obj;
  });
 
  const isAsc = (sortCol === 'odr') || (m === 'ODR');
  entries.sort((a, b) => isAsc ? (a[sortCol] - b[sortCol]) : (b[sortCol] - a[sortCol]));
- entries.forEach((e, idx) => { e.rank = idx + 1; });
+ entries.forEach((e, idx) => {
+  if (idx > 0 && Math.abs(e[sortCol] - entries[idx - 1][sortCol]) < 1e-9) e.rank = entries[idx - 1].rank;
+  else e.rank = idx + 1;
+ });
 
  const cols = ['overall', ...LETTERS, ...(m !== 'ODR' ? ['odr'] : [])];
  const best = {};
@@ -521,8 +542,9 @@ function renderLevelReportCard(L) {
   const on = sortCol === key;
   const isFocus = lb.focusTask === key;
   const asc = (key === 'odr') || (m === 'ODR');
-  const arr = on ? `<span class="tw-arrow">${asc ? '↑' : '↓'}</span>` : '';
-  return `<th scope="col" class="is-sort ${extraCls} ${on ? 'is-active' : ''} ${isFocus ? 'is-focus-col' : ''}" data-lvl-sort="${L}:${key}">${label}${arr}</th>`;
+  const ariaSort = on ? (asc ? 'ascending' : 'descending') : 'none';
+  const arr = on ? `<span class="tw-arrow" aria-hidden="true">${asc ? '↑' : '↓'}</span>` : '';
+  return `<th scope="col" aria-sort="${ariaSort}" tabindex="0" role="columnheader" class="is-sort ${extraCls} ${on ? 'is-active' : ''} ${isFocus ? 'is-focus-col' : ''}" data-lvl-sort="${L}:${key}">${label}${arr}</th>`;
  };
 
  return `<section class="tw-level-card" aria-label="${L}-Layer Benchmark Report">
@@ -558,20 +580,21 @@ function renderLevelReportCard(L) {
      ${entries.map(e => {
       const p = e.pol;
       const winOv = Math.abs(e.overall - best.overall) < 1e-6;
-      const realPct = m === 'ODR' ? Math.max(6, Math.min(100, (1 - e.realOv / 1.45) * 100))
-                    : m === 'OPS' ? Math.max(6, (e.realOv / totalPlanned) * 100)
-                    : Math.max(4, e.realOv);
-      const simPct  = m === 'ODR' ? Math.max(6, Math.min(100, (1 - e.simOv / 1.45) * 100))
-                    : m === 'OPS' ? Math.max(6, (e.simOv / totalPlanned) * 100)
-                    : Math.max(4, e.simOv);
+      const maxOdrScale = L >= 3 ? 1.5 : 1.0;
+      const realPct = m === 'ODR' ? Math.max(0, Math.min(100, (1 - e.realOv / maxOdrScale) * 100))
+                    : m === 'OPS' ? Math.max(0, (e.realOv / totalPlanned) * 100)
+                    : Math.max(0, e.realOv);
+      const simPct  = m === 'ODR' ? Math.max(0, Math.min(100, (1 - e.simOv / maxOdrScale) * 100))
+                    : m === 'OPS' ? Math.max(0, (e.simOv / totalPlanned) * 100)
+                    : Math.max(0, e.simOv);
 
       const taskCells = LETTERS.map((t, idx) => {
        const r = e.taskMap[t], ro = e.otherMap[t];
        const v = e[t];
        const win = Math.abs(v - best[t]) < 1e-6;
-       const pct = m === 'ODR' ? Math.max(4, Math.min(100, (1 - r.ODR / 3.0) * 100))
-                 : m === 'OPS' ? Math.max(4, (r.C / r.planned) * 100)
-                 : Math.max(4, r[m]);
+       const pct = m === 'ODR' ? Math.max(0, Math.min(100, (1 - r.ODR / 5.0) * 100))
+                 : m === 'OPS' ? Math.max(0, (r.C / r.planned) * 100)
+                 : Math.max(0, r[m]);
        const tip = `${p.name} · Task ${t} (${taskByLetter[t].name}, ${L}L) — ${dUp}: ${fmtLbTask(m, r)} | ${oUp}: ${fmtLbTask(m, ro)} | Ops: ${r.C.toFixed(1)}/${r.planned}`;
        return `<td class="tw-task-td ${idx % 2 === 0 ? 'tw-group-sep' : ''} ${win ? 'is-best' : ''} ${lb.focusTask === t ? 'tw-focus-td' : ''}" title="${tip}">
         <div class="tw-val">${win ? '<i class="tw-dot"></i>' : ''}${fmtLbTask(m, r)}</div>
@@ -613,17 +636,21 @@ function renderExplorer() {
  const shownLevels = lb.levelFilter === 'all' ? LEVELS : [Number(lb.levelFilter)];
  explorerEl.innerHTML = shownLevels.map(L => renderLevelReportCard(L)).join('');
  explorerEl.querySelectorAll('[data-lvl-sort]').forEach(th => {
-  th.addEventListener('click', () => {
+  const trigger = () => {
    const [lvl, col] = th.dataset.lvlSort.split(':');
    lb.sortByLevel[Number(lvl)] = col;
    lb.focusTask = LETTERS.includes(col) ? col : null;
    renderExplorer();
+  };
+  th.addEventListener('click', trigger);
+  th.addEventListener('keydown', e => {
+   if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); trigger(); }
   });
  });
 }
 
 function focusChart(node) {
- scrollToEl(node.closest('.chart-card'));
+ scrollToEl(node.closest('.chart-card, .explorer-block') || node);
 }
 const compareBtn = document.getElementById('task-compare');
 if (compareBtn) compareBtn.addEventListener('click', () => {
@@ -726,26 +753,31 @@ function showScatterTip(i) {
  const pt = sc.points[i]; if (!pt) return;
  sc.active = i;
  sc.ring.setAttribute('cx', pt.x); sc.ring.setAttribute('cy', pt.y); sc.ring.setAttribute('opacity', 1);
+ const matches = sc.points.filter(q => q.shown && Math.abs(q.sim - pt.sim) < 1e-6 && Math.abs(q.real - pt.real) < 1e-6);
+ const list = matches.length ? matches : [pt];
  const tip = tooltipFor(scatterEl);
  tip.textContent = '';
- const title = el('div', {class: 'tt-title'}, tip);
- policyName(pt.policy, title);
- title.appendChild(document.createTextNode(` · Task ${pt.letter}, ${pt.layers} layers`));
- el('div', {class: 'tt-sub'}, tip, taskByLetter[pt.letter].name);
- const table = el('table', {}, tip);
- const head = el('tr', {}, el('thead', {}, table));
- el('th', {scope: 'col'}, head, '');
- for (const [label, color] of [['SIM', '#2765C5'], ['REAL', '#986B15']]) { const th = el('th', {scope: 'col'}, head); keyLine(th, color); th.appendChild(document.createTextNode(label)); }
- const body = el('tbody', {}, table);
- let tr = el('tr', {class: 'is-metric'}, body);
- el('th', {scope: 'row'}, tr, 'Ops / episode'); el('td', {}, tr, pt.sim.toFixed(1)); el('td', {}, tr, pt.real.toFixed(1));
- tr = el('tr', {}, body);
- el('th', {scope: 'row'}, tr, 'LHPR'); el('td', {}, tr, pt.lhprSim.toFixed(1)); el('td', {}, tr, pt.lhprReal.toFixed(1));
- tr = el('tr', {}, body);
- el('th', {scope: 'row'}, tr, 'Planned ops'); el('td', {colspan: 2}, tr, String(pt.planned));
+ list.forEach((mPt, idx) => {
+  if (idx > 0) el('div', {style: 'border-top:1px solid #E2E8F0;margin:8px 0 6px'}, tip);
+  const title = el('div', {class: 'tt-title'}, tip);
+  policyName(mPt.policy, title);
+  title.appendChild(document.createTextNode(` · Task ${mPt.letter}, ${mPt.layers} layers`));
+  el('div', {class: 'tt-sub'}, tip, taskByLetter[mPt.letter].name);
+  const table = el('table', {}, tip);
+  const head = el('tr', {}, el('thead', {}, table));
+  el('th', {scope: 'col'}, head, '');
+  for (const [label, color] of [['SIM', '#2765C5'], ['REAL', '#986B15']]) { const th = el('th', {scope: 'col'}, head); keyLine(th, color); th.appendChild(document.createTextNode(label)); }
+  const body = el('tbody', {}, table);
+  let tr = el('tr', {class: 'is-metric'}, body);
+  el('th', {scope: 'row'}, tr, 'Ops / episode'); el('td', {}, tr, mPt.sim.toFixed(1)); el('td', {}, tr, mPt.real.toFixed(1));
+  tr = el('tr', {}, body);
+  el('th', {scope: 'row'}, tr, 'LHPR'); el('td', {}, tr, `${mPt.lhprSim.toFixed(1)}%`); el('td', {}, tr, `${mPt.lhprReal.toFixed(1)}%`);
+  tr = el('tr', {}, body);
+  el('th', {scope: 'row'}, tr, 'Planned ops'); el('td', {colspan: 2}, tr, String(mPt.planned));
+ });
  placeTooltip(scatterEl, tip, pt.x, pt.y);
  if (keyboardMode) document.getElementById('scatter-live').textContent =
-  `${pt.policy.name}, Task ${pt.letter}, ${pt.layers} layers: SIM ${pt.sim.toFixed(1)}, REAL ${pt.real.toFixed(1)} successful operations of ${pt.planned} planned.`;
+  list.map(mPt => `${mPt.policy.name}, Task ${mPt.letter}, ${mPt.layers} layers: SIM ${mPt.sim.toFixed(1)}, REAL ${mPt.real.toFixed(1)} of ${mPt.planned} planned`).join('; ') + '.';
 }
 function hideScatterTip() {
  sc.active = null;
@@ -819,7 +851,7 @@ function renderScatterTable() {
      <span class="tw-level-badge">${stackIconHtml(L)}${L}L</span>
      <h4 class="tw-level-title">${L}-Layer Successful Operations per Episode<span class="tw-level-sub">· REAL (SIM) out of ${totalPlanned} planned ops</span></h4>
     </div>
-    <div class="tw-level-stats"><span>Appendix Tables 19–20</span></div>
+    <div class="tw-level-stats"><span>Appendix Tables 20–21</span></div>
    </div>
    <div class="tw-table-scroll">
     <table class="tw-table">
