@@ -2,12 +2,12 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>TOWER: Benchmarking Bimanual Manipulation across Simulation and Reality</title>
-<meta name="description" content="TOWER is a Jenga-based benchmark for sustained contact and structural change: six bimanual task families, twelve configurations, a Real2Sim simulator, and paired real and simulated evaluation.">
+<title>TOWER: A Physically Grounded Benchmark for Contact-Rich, Long-Horizon Bimanual Manipulation</title>
+<meta name="description" content="TOWER is a physically grounded benchmark for contact-rich, long-horizon bimanual manipulation: six Jenga-based task families, twelve configurations, a measurement-grounded Real2Sim simulator, and paired real and simulated evaluation.">
 <meta name="theme-color" content="#ffffff">
 <meta name="color-scheme" content="light">
 <meta property="og:type" content="website">
-<meta property="og:title" content="TOWER: Benchmarking Bimanual Manipulation across Simulation and Reality">
+<meta property="og:title" content="TOWER: A Physically Grounded Benchmark for Contact-Rich, Long-Horizon Bimanual Manipulation">
 <meta property="og:description" content="Six Jenga-based task families, twelve configurations, a Real2Sim simulator, and 960 paired evaluation episodes.">
 <meta property="og:image" content="https://tower-benchmark.com/assets/og-image.jpg?v=teaser-202612">
 <meta name="twitter:card" content="summary_large_image">
@@ -33,9 +33,9 @@
  <h1>
   <img class="logo" src="assets/tower-logo.png" alt="TOWER" width="1000" height="285">
   <span class="sr-only">: </span>
-  <span class="title-text">Benchmarking Bimanual Manipulation across Simulation and Reality</span>
+  <span class="title-text">A Physically Grounded Benchmark for Contact-Rich, Long-Horizon Bimanual Manipulation</span>
  </h1>
- <p class="authors">Chak&#8209;Wing&nbsp;Mak<sup>1,3,*</sup>, Zewen Yang<sup>1,3,*</sup>, Xiaojie Zhang<sup>2,*,†</sup>, Guanyu Zhu<sup>3</sup>, Yuhan Rui<sup>3</sup>, Yu&#8209;Kai&nbsp;Wang<sup>1</sup>, Zijie Nie<sup>3</sup>, Kai Tang<sup>1</sup>, Yinyu Wu<sup>1</sup>, Chuyao Fu<sup>3</sup>, Cheng&#8209;Ching&nbsp;Tseng<sup>3</sup>, Kuangzhi Ge<sup>3</sup>, Shengjie Gao<sup>3</sup>, Kevin Zhang<sup>1,3</sup>, Xiaowei Chi<sup>2,3</sup>, Yike Guo<sup>2</sup>, Sirui Han<sup>2,‡</sup>, Shanghang Zhang<sup>1,‡</sup></p>
+ <p class="authors">Chak&#8209;Wing&nbsp;Mak<sup>1,3,*</sup>, Zewen Yang<sup>1,3,*</sup>, Xiaojie Zhang<sup>2,*,†</sup>, Guanyu Zhu<sup>3</sup>, Yuhan Rui<sup>3</sup>, Yu&#8209;Kai&nbsp;Wang<sup>1</sup>, Yinyu Wu<sup>1</sup>, Chuyao Fu<sup>3</sup>, Kuangzhi Ge<sup>3</sup>, Shengjie Gao<sup>3</sup>, Kevin Zhang<sup>1,3</sup>, Xiaowei Chi<sup>2,3</sup>, Yike Guo<sup>2</sup>, Sirui Han<sup>2,‡</sup>, Shanghang Zhang<sup>1,‡</sup></p>
  <ul class="affiliations">
   <li><sup>1</sup>State Key Laboratory of Multimedia Information Processing, School of Computer Science, Peking University</li>
   <li><sup>2</sup>The Hong Kong University of Science and Technology</li>
@@ -73,7 +73,7 @@
 
 <section class="section wrap" id="abstract">
  <h2 class="sec-title">Abstract</h2>
- <p class="abstract">Complex robotic manipulation requires interpreting visual scenes and anticipating how actions change object contacts and structural support. Evaluating these capabilities calls for diverse, long-horizon tasks in which the physical consequences of earlier actions shape subsequent execution. To this end, we introduce <b class="hl">TOWER</b>, a novel Jenga-based benchmark for sustained contact and structural change, comprising six configurable task families involving <b class="hl">bimanual coordination and tool use</b>. Jenga provides repeatable structures in which local manipulations alter the support and stability needed for subsequent actions. A <b class="hl">Real2Sim</b> pipeline builds corresponding simulated environments for scalable evaluation. We evaluate four policy architectures across twelve configurations using separately trained real and simulated policies. <b class="hl">Progress metrics</b> reveal substantial partial completion hidden by binary task success, while taller configurations generally exhibit lower progress. Real–sim evaluation shows <b class="hl">strong progress correlation</b> (Pearson <i>r</i>&nbsp;=&nbsp;0.880) and a normalized MMRV of 0.1217. TOWER provides a unified testbed for studying how policies respond to interaction-induced scene changes and supports systematic policy evaluation across reality and simulation.</p>
+ <p class="abstract">Complex robotic manipulation requires interpreting visual scenes and reasoning over physical interactions whose consequences compound across steps. We introduce <b class="hl">TOWER</b>, a physically grounded benchmark for contact-rich, long-horizon bimanual manipulation, in which actions alter object contacts, structural stability, and the feasibility of subsequent interactions. Built on repeatable Jenga structures, TOWER comprises six configurable task families involving <b class="hl">bimanual coordination and tool use</b> across two- and three-layer towers. A measurement-grounded <b class="hl">Real2Sim</b> pipeline builds aligned simulated environments for scalable evaluation. We evaluate four policy architectures across twelve configurations using separately trained real and simulated policies. <b class="hl">Progress metrics</b> reveal substantial partial completion hidden by binary task success, while taller configurations generally exhibit lower progress. Real–sim evaluation shows <b class="hl">strong progress correlation</b> (Pearson <i>r</i>&nbsp;=&nbsp;0.880) and a normalized MMRV of 0.1217. TOWER provides a unified testbed for studying how policies respond to interaction-induced scene changes and supports systematic evaluation across reality and simulation.</p>
  <dl class="stats" aria-label="Benchmark scale reported in the paper">
   <div><dt>Task families</dt><dd>6</dd></div>
   <div><dt>Configurations</dt><dd>12</dd></div>
@@ -276,8 +276,8 @@
  </div>
  <p class="fine release-note"><b>Open release:</b> Simulator code (<a href="https://github.com/tower-benchmark/TOWER">GitHub</a>), documentation (<a href="https://docs.tower-benchmark.com/">Docs</a>), <a href="https://huggingface.co/datasets/tower-benchmark/TOWER-SimData">600 raw HDF5 simulation episodes</a> (50 per configuration), and <a href="https://huggingface.co/datasets/tower-benchmark/TOWER-Assets">SimReady USD assets</a> are publicly available; real-world teleoperated demonstrations are not included in this release.</p>
  <pre><code id="citation-text">@misc{tower2026,
-  title = {TOWER: Benchmarking Bimanual Manipulation across Simulation and Reality},
-  author = {Mak, Chak-Wing and Yang, Zewen and Zhang, Xiaojie and Zhu, Guanyu and Rui, Yuhan and Wang, Yu-Kai and Nie, Zijie and Tang, Kai and Wu, Yinyu and Fu, Chuyao and Tseng, Cheng-Ching and Ge, Kuangzhi and Gao, Shengjie and Zhang, Kevin and Chi, Xiaowei and Guo, Yike and Han, Sirui and Zhang, Shanghang},
+  title = {TOWER: A Physically Grounded Benchmark for Contact-Rich, Long-Horizon Bimanual Manipulation},
+  author = {Mak, Chak-Wing and Yang, Zewen and Zhang, Xiaojie and Zhu, Guanyu and Rui, Yuhan and Wang, Yu-Kai and Wu, Yinyu and Fu, Chuyao and Ge, Kuangzhi and Gao, Shengjie and Zhang, Kevin and Chi, Xiaowei and Guo, Yike and Han, Sirui and Zhang, Shanghang},
   year = {2026},
   url = {https://tower-benchmark.com}
 }</code></pre>
@@ -287,7 +287,7 @@
 
 <footer class="footer">
  <div class="wrap footer-inner">
-  <a class="footer-brand" href="#top" aria-label="Back to top"><img src="assets/tower-t.png" alt="" width="36" height="36"><span><b>TOWER</b>Benchmarking Bimanual Manipulation across Simulation and Reality</span></a>
+  <a class="footer-brand" href="#top" aria-label="Back to top"><img src="assets/tower-t.png" alt="" width="36" height="36"><span><b>TOWER</b>A Physically Grounded Benchmark for Contact-Rich, Long-Horizon Bimanual Manipulation</span></a>
   <nav aria-label="Footer"><a href="https://github.com/tower-benchmark/TOWER">Code</a><a href="https://docs.tower-benchmark.com/">Docs</a><a href="https://huggingface.co/datasets/tower-benchmark/TOWER-SimData">Dataset</a><a href="https://huggingface.co/datasets/tower-benchmark/TOWER-Assets">Assets</a><a href="https://challenge.tower-benchmark.com/">Challenge</a><a href="#top">Top ↑</a></nav>
  </div>
 </footer>
