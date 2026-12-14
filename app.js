@@ -59,22 +59,98 @@ const taskByLetter = Object.fromEntries(tasks.map(t => [t.letter, t]));
 let task = 0, layer = 3, mediaMode = 'cinematic';
 const cinematicSeconds = [15.2,15.733,14.5,14.6,15.767,16.467];
 const player = document.getElementById('task-video');
+const trailerVideo = document.getElementById('trailer-video');
+const unmuteBtn = document.getElementById('trailer-unmute');
 const fmtTime = s => { const r = Math.round(s); return `${Math.floor(r / 60)}:${String(r % 60).padStart(2, '0')}`; };
 const setText = (id, text) => { const n = document.getElementById(id); if (n) n.textContent = text; };
 
-function updateTask() {
- const t = tasks[task], key = `${t.id}-${layer}`, [g, p] = t.ops[layer];
- player.pause();
+/* Hero trailer muted autoplay + 1-click sound toggle + off-screen pause */
+let trailerUserPaused = false;
+if (trailerVideo) {
+ if (reduceMotion) {
+  trailerVideo.removeAttribute('autoplay');
+  trailerVideo.pause();
+ } else {
+  const tryTrailerPlay = () => { trailerVideo.play().catch(() => {}); };
+  if (trailerVideo.readyState >= 2) tryTrailerPlay();
+  else trailerVideo.addEventListener('loadedmetadata', tryTrailerPlay, {once: true});
+ }
+ if (unmuteBtn) {
+  const syncMuteUi = () => {
+   const soundOn = !trailerVideo.muted && trailerVideo.volume > 0;
+   unmuteBtn.setAttribute('aria-pressed', String(soundOn));
+   unmuteBtn.textContent = soundOn ? '🔊 Sound on' : '🔇 Unmute';
+  };
+  unmuteBtn.addEventListener('click', () => {
+   trailerVideo.muted = !trailerVideo.muted;
+   if (!trailerVideo.muted && trailerVideo.paused) trailerVideo.play().catch(() => {});
+   syncMuteUi();
+  });
+  trailerVideo.addEventListener('volumechange', syncMuteUi);
+ }
+ trailerVideo.addEventListener('pause', () => {
+  if (!trailerAutoPausing) trailerUserPaused = true;
+ });
+ trailerVideo.addEventListener('play', () => { trailerUserPaused = false; });
+}
+let trailerAutoPausing = false;
+if (trailerVideo && 'IntersectionObserver' in window && !reduceMotion) {
+ new IntersectionObserver(entries => {
+  for (const e of entries) {
+   if (!e.isIntersecting && !trailerVideo.paused) {
+    trailerAutoPausing = true;
+    trailerVideo.pause();
+    trailerAutoPausing = false;
+   } else if (e.isIntersecting && trailerVideo.paused && !trailerUserPaused) {
+    trailerVideo.play().catch(() => {});
+   }
+  }
+ }, {threshold: 0.12}).observe(trailerVideo);
+}
+
+let taskVideoActivated = false;
+let taskAutoPausing = false;
+let taskUserPaused = false;
+if (player) {
+ player.addEventListener('pause', () => { if (!taskAutoPausing) taskUserPaused = true; });
+ player.addEventListener('play', () => { taskUserPaused = false; });
+}
+
+function currentTaskVideoSrc() {
+ const t = tasks[task], key = `${t.id}-${layer}`;
  const cinematic = mediaMode === 'cinematic';
  const mediaKey = cinematic ? `cinematic-${t.letter}` : key;
- player.src = cinematic ? `assets/${mediaKey}-no-footer.mp4` : `assets/${mediaKey}.mp4`;
- player.poster = `assets/${mediaKey}.jpg`;
+ return cinematic ? `assets/${mediaKey}-no-footer.mp4` : `assets/${mediaKey}.mp4`;
+}
+
+function activateAndPlayTaskVideo(forcePlay = false) {
+ if (!player) return;
+ taskVideoActivated = true;
+ const nextSrc = currentTaskVideoSrc();
+ if (player.getAttribute('src') !== nextSrc) {
+  player.setAttribute('src', nextSrc);
+  player.load();
+ }
+ if (!reduceMotion && (forcePlay || !taskUserPaused)) {
+  taskUserPaused = false;
+  player.play().catch(() => {});
+ }
+}
+
+function updateTask(userTriggered = false) {
+ const t = tasks[task], key = `${t.id}-${layer}`, [g, p] = t.ops[layer];
+ const cinematic = mediaMode === 'cinematic';
+ const mediaKey = cinematic ? `cinematic-${t.letter}` : key;
+ const nextPoster = `assets/${mediaKey}.jpg`;
+ if (player.getAttribute('poster') !== nextPoster) player.setAttribute('poster', nextPoster);
  player.classList.toggle('cinematic', cinematic);
  setText('task-media-caption', cinematic ? 'Simulation · 3 layers · scripted demonstration · edited recorded-state replay; speed labeled in each shot.' : 'Real-world recording · four synchronized camera views · original speed. Independent from the simulation demo.');
  document.querySelectorAll('[data-media]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.media === mediaMode)));
  document.querySelectorAll('[data-layer]').forEach(b => { b.disabled = cinematic && b.dataset.layer === '2'; });
  player.setAttribute('aria-label', `${t.name}, ${layer} layers, ${cinematic ? 'cinematic simulation' : 'real-world four camera views'}`);
- player.load();
+ if (userTriggered || taskVideoActivated) {
+  activateAndPlayTaskVideo(userTriggered);
+ }
  setText('task-title', t.name);
  setText('task-description', t.description);
  setText('task-letter', t.letter);
@@ -88,19 +164,36 @@ function updateTask() {
   const i = Number(b.dataset.task);
   b.setAttribute('aria-pressed', String(i === task));
   const img = b.querySelector && b.querySelector('img');
-  if (img) img.src = cinematic ? `assets/cinematic-${tasks[i].letter}.jpg` : `assets/${tasks[i].id}-${layer}.jpg`;
+  const nextThumb = cinematic ? `assets/thumb-cinematic-${tasks[i].letter}.jpg` : `assets/${tasks[i].id}-${layer}.jpg`;
+  if (img && img.getAttribute('src') !== nextThumb) img.setAttribute('src', nextThumb);
  });
  document.querySelectorAll('[data-layer]').forEach(b => b.setAttribute('aria-pressed', String(Number(b.dataset.layer) === layer)));
 }
-document.querySelectorAll('[data-task]').forEach(b => b.addEventListener('click', () => { task = Number(b.dataset.task); updateTask(); }));
-document.querySelectorAll('[data-layer]').forEach(b => b.addEventListener('click', () => { layer = Number(b.dataset.layer); updateTask(); }));
+document.querySelectorAll('[data-task]').forEach(b => b.addEventListener('click', () => { task = Number(b.dataset.task); updateTask(true); }));
+document.querySelectorAll('[data-layer]').forEach(b => b.addEventListener('click', () => { layer = Number(b.dataset.layer); updateTask(true); }));
 
 document.querySelectorAll('[data-media]').forEach(b => b.addEventListener('click', () => {
  mediaMode = b.dataset.media;
  if (mediaMode === 'cinematic') layer = 3;
- updateTask();
+ updateTask(true);
 }));
-updateTask();
+updateTask(false);
+
+const tasksSection = document.getElementById('tasks');
+if (tasksSection && player && 'IntersectionObserver' in window) {
+ new IntersectionObserver(entries => {
+  for (const e of entries) {
+   if (e.isIntersecting) {
+    if (!taskVideoActivated) activateAndPlayTaskVideo(true);
+    else if (!reduceMotion && player.paused && !taskUserPaused) player.play().catch(() => {});
+   } else if (taskVideoActivated && !player.paused) {
+    taskAutoPausing = true;
+    player.pause();
+    taskAutoPausing = false;
+   }
+  }
+ }, {rootMargin: '300px 0px', threshold: 0.01}).observe(tasksSection);
+}
 
 /* ------------------------------------------------------------------ citation */
 
