@@ -72,7 +72,7 @@ sup { font-size:.68em; line-height:0; }
 .outline a[aria-current="true"]::before { opacity:1; transform:scaleY(1); }
 
 /* Cohesive Left-Aligned Editorial Masthead (Title + Authors + Affiliations + Links + Big Logos together) */
-.hero { padding:24px 0 18px; text-align:left; }
+.hero { padding:18px 0 14px; text-align:left; }
 .hero-h1 { margin:0; display:flex; align-items:center; gap:20px; }
 .logo { width:212px; height:auto; flex:none; margin:0; }
 .hero-divider { width:1.5px; height:54px; background:var(--line); flex:none; border-radius:2px; }
@@ -110,8 +110,8 @@ sup { font-size:.68em; line-height:0; }
 .institution-mark.muka-mark img { max-height:35px; }
 
 /* Trailer (full-width 980px cinema stage fitting above the fold on 820px+ screens) */
-.teaser { margin-top:2px; padding-bottom:30px; }
-.domain-tile { width:min(100%, max(640px, calc((100svh - 306px) * 16 / 9))); margin:0 auto; }
+.teaser { margin-top:0; padding-bottom:24px; }
+.domain-tile { width:100%; margin:0; }
 .tile-media { position:relative; aspect-ratio:16/9; border-radius:12px; overflow:hidden; background:#151A1F; border:1px solid var(--line); box-shadow:0 10px 28px rgba(17,24,39,.07); }
 .tile-media video { width:100%; height:100%; object-fit:cover; }
 
