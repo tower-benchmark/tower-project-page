@@ -13,17 +13,27 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="assets/favicon.png" type="image/png">
 <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+<link rel="preload" as="font" href="assets/fonts/ibm-plex-sans-var.woff2" type="font/woff2" crossorigin>
+<link rel="preload" as="font" href="assets/fonts/jetbrains-mono-var.woff2" type="font/woff2" crossorigin>
 <link rel="preload" as="image" href="assets/tower-logo.png" fetchpriority="high">
-<link rel="stylesheet" href="style.css?v=layout-logo-202612">
+<link rel="stylesheet" href="style.css?v=blue-purple-202612">
 </head>
 <body>
 <a class="skip" href="#abstract">Skip to content</a>
-<header class="nav">
+<header class="nav" id="topbar" data-scrolled="false">
  <div class="nav-inner">
   <a class="brand" href="#top" aria-label="TOWER, back to top"><img src="assets/tower-logo.png" alt="TOWER" width="1000" height="285"></a>
-  <nav aria-label="Sections">
+  <nav class="nav-sections" aria-label="Sections">
    <a href="#abstract">Abstract</a><a href="#tasks">Tasks</a><a href="#real2sim">Real2Sim</a><a href="#results">Results</a><a href="#citation">BibTeX</a>
    <a class="nav-gh" href="https://github.com/tower-benchmark/TOWER">GitHub <span aria-hidden="true">↗</span></a>
+  </nav>
+  <nav class="nav-actions" aria-label="Project resources">
+   <a class="nav-btn nav-btn-primary nav-extra" href="https://github.com/tower-benchmark/TOWER"><svg viewBox="0 0 16 16" aria-hidden="true" class="fill-icon"><path d="M8 0C3.58 0 0 3.58 0 8a8 8 0 0 0 5.47 7.59c.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.65 7.65 0 0 1 4 0c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>Code</a>
+   <a class="nav-btn nav-extra" href="https://docs.tower-benchmark.com/">Docs</a>
+   <a class="nav-btn nav-extra" href="https://huggingface.co/datasets/tower-benchmark/TOWER-SimData">Dataset</a>
+   <a class="nav-btn nav-extra" href="https://challenge.tower-benchmark.com/">Challenge</a>
+   <span class="nav-btn nav-btn-soon nav-extra" aria-disabled="true">arXiv (Soon)</span>
+   <a class="nav-quick-link" href="https://github.com/tower-benchmark/TOWER">GitHub <span aria-hidden="true">↗</span></a>
   </nav>
  </div>
 </header>
@@ -71,7 +81,20 @@
  </figure>
 </section>
 
-<section class="section wrap" id="abstract">
+<div class="article-layout">
+ <aside class="outline" aria-label="On this page">
+  <nav id="toc-nav">
+   <a href="#abstract" aria-current="true">Abstract</a>
+   <a href="#tasks">Task Suite</a>
+   <a href="#real2sim">Real2Sim Pipeline</a>
+   <a href="#results">Benchmark Results</a>
+   <a href="#explorer" data-level="2">Leaderboard</a>
+   <a href="#correspondence" data-level="2">SIM–REAL Alignment</a>
+   <a href="#citation">Citation</a>
+  </nav>
+ </aside>
+ <div class="article-main">
+<section class="section" id="abstract">
  <h2 class="sec-title">Abstract</h2>
  <p class="abstract">Complex robotic manipulation requires interpreting visual scenes and reasoning over physical interactions whose consequences compound across steps, yet existing benchmarks largely focus on short-horizon skills where actions remain weakly coupled. We introduce <b class="hl">TOWER</b>, a physically grounded benchmark for contact-rich, long-horizon bimanual manipulation, in which actions alter object contacts, structural stability, and the feasibility of subsequent interactions. Built on repeatable Jenga structures, TOWER defines six configurable task families spanning <b class="hl">bimanual coordination and tool use</b> across twelve two- and three-layer configurations, with 6,000 teleoperated real and 6,000 scripted simulated demonstrations. A measurement-grounded <b class="hl">Real2Sim</b> pipeline calibrates scene geometry, camera views, robot dynamics, and contact friction to construct aligned simulated counterparts for scalable evaluation. Evaluating four policy architectures across 48 paired real–sim settings (960 human-scored rollouts), our <b class="hl">progress and disturbance metrics</b> uncover substantial partial completion (11.9%–77.5%) hidden by zero binary task success, lower progress in five of six tasks at greater height, and <b class="hl">strong real–sim correspondence</b> (Pearson <i>r</i>&nbsp;=&nbsp;0.880, normalized MMRV 0.1217). TOWER provides a unified, reproducible testbed for studying how policies respond to interaction-induced structural change and supports systematic policy evaluation across reality and simulation.</p>
  <dl class="stats" aria-label="Benchmark scale reported in the paper">
@@ -83,11 +106,11 @@
  </dl>
  <figure class="paper-figure bleed">
   <a href="assets/tower-teaser.png" aria-label="Open Figure 1 teaser at full size"><img src="assets/tower-teaser.jpg?v=autoplay-202612" alt="Figure 1 of the paper. Six task families across reality and aligned simulation." width="1960" height="1102" loading="lazy" decoding="async"></a>
-  <figcaption><b>Figure 1. TOWER.</b> Six task families across reality and aligned simulation (central Isaac Sim scene; real-task panels; 12,000 training demos; Task F scales 8 → 16 planned ops; 79.6% → 63.2% mean 2L → 3L LHPR).</figcaption>
+  <figcaption><b>Figure 1. Overview of TOWER.</b> Six bimanual Jenga task families across reality and aligned Isaac Sim simulation.</figcaption>
  </figure>
 </section>
 
-<section class="section wrap" id="tasks">
+<section class="section" id="tasks">
  <div class="sec-head-inline">
   <h2 class="sec-title">Task Suite</h2>
   <p class="sec-desc">Six Jenga manipulation families across Easy (relocate), Medium (extract/insert), and Hard (pushdown/tool use) tiers at 2 and 3 tower layers.</p>
@@ -107,7 +130,7 @@
     <div class="segmented" role="group" aria-label="Tower height"><button type="button" data-layer="2" disabled aria-pressed="false">2 layers</button><button type="button" data-layer="3" aria-pressed="true">3 layers</button></div>
    </div>
    <video id="task-video" class="cinematic" muted controls playsinline preload="none" poster="assets/cinematic-A.jpg" aria-label="Cross Transfer, 3 layers, cinematic simulation"></video>
-   <p class="fine" id="task-media-caption">Simulation · 3 layers · scripted demonstration · edited recorded-state replay; speed labeled in each shot.</p>
+   <p class="fine" id="task-media-caption">Simulation (3 layers) · Scripted replay, speed labeled · Auto-cycles A → F</p>
   </div>
   <div class="task-info" aria-live="polite">
    <div class="task-title-line">
@@ -128,34 +151,95 @@
  </div>
 </section>
 
-<section class="section wrap" id="real2sim">
- <div class="sec-head-inline">
-  <h2 class="sec-title">Real2Sim Pipeline</h2>
-  <p class="sec-desc">Four-stage physical metrology and system identification from CAD, multi-view silhouettes, recorded joint trajectories, and force-gauge friction tests.</p>
+<section class="section" id="real2sim">
+ <div class="r2s-head">
+  <div>
+   <h2 class="sec-title">Real2Sim Pipeline</h2>
+   <p class="sec-desc">Four-stage physical metrology linking the NERO station to Isaac Sim.</p>
+  </div>
+  <div class="segmented" role="group" aria-label="Real2Sim view mode">
+   <button type="button" data-r2s-mode="inspector" aria-pressed="true">Stage Inspector</button>
+   <button type="button" data-r2s-mode="figure" aria-pressed="false">Full Figure 3</button>
+  </div>
  </div>
- <figure class="paper-figure compact-top">
-  <a href="assets/fig3-real2sim.jpg" aria-label="Open Figure 3 at full size"><img src="assets/fig3-real2sim.jpg?v=autoplay-202612" alt="Figure 3 of the paper, Real2Sim construction." width="1960" height="1036" loading="lazy" decoding="async"></a>
-  <figcaption><b>Figure 3. Real2Sim construction.</b> (A) USD scene reconstruction, (B) fixed &amp; wrist camera alignment, (C) two-stage CMA-ES dynamics fitting, and (D) force-gauge friction measurement.</figcaption>
- </figure>
- <ol class="steps">
-  <li><h3><b>A.</b> Scene reconstruction</h3><p>Station CAD, photos, and measured block geometry/mass built via an agent-assisted CAD-to-SimReady workflow.</p></li>
-  <li><h3><b>B.</b> Camera alignment</h3><p>Point-to-plane ICP plus silhouette, contour, and depth losses align static views; wrist cameras fit multi-pose masks.</p></li>
-  <li><h3><b>C.</b> Dynamics alignment</h3><p>Two-stage CMA-ES cuts held-out position RMSE by 28.0%/18.5% and velocity RMSE by 45.2%/51.1% (left/back arms).</p></li>
-  <li><h3><b>D.</b> Physics alignment</h3><p>Robot-held force gauge measures breakaway and sliding friction (Jenga–Jenga 0.551 static, 0.263 dynamic).</p></li>
- </ol>
+
+ <div class="r2s-rail" role="tablist" aria-label="Real2Sim calibration stages">
+  <button type="button" role="tab" id="r2s-tab-0" aria-selected="true" aria-controls="r2s-panel" data-r2s-stage="0" data-tone="blue">
+   <span class="r2s-step-top"><span class="r2s-step-id">A</span><span class="r2s-step-kpi">105.6 g · USD</span></span>
+   <span class="r2s-step-name">Scene Reconstruction</span>
+  </button>
+  <span class="r2s-arrow" aria-hidden="true">→</span>
+  <button type="button" role="tab" id="r2s-tab-1" aria-selected="false" aria-controls="r2s-panel" data-r2s-stage="1" data-tone="purple" tabindex="-1">
+   <span class="r2s-step-top"><span class="r2s-step-id">B</span><span class="r2s-step-kpi">0.935 IoU</span></span>
+   <span class="r2s-step-name">Camera Alignment</span>
+  </button>
+  <span class="r2s-arrow" aria-hidden="true">→</span>
+  <button type="button" role="tab" id="r2s-tab-2" aria-selected="false" aria-controls="r2s-panel" data-r2s-stage="2" data-tone="blue" tabindex="-1">
+   <span class="r2s-step-top"><span class="r2s-step-id">C</span><span class="r2s-step-kpi">−51.1% Vel RMSE</span></span>
+   <span class="r2s-step-name">Robot Dynamics</span>
+  </button>
+  <span class="r2s-arrow" aria-hidden="true">→</span>
+  <button type="button" role="tab" id="r2s-tab-3" aria-selected="false" aria-controls="r2s-panel" data-r2s-stage="3" data-tone="purple" tabindex="-1">
+   <span class="r2s-step-top"><span class="r2s-step-id">D</span><span class="r2s-step-kpi">μs 0.551 · μd 0.263</span></span>
+   <span class="r2s-step-name">Physics Alignment</span>
+  </button>
+ </div>
+
+ <div class="r2s-inspector" id="r2s-panel" role="tabpanel" aria-labelledby="r2s-tab-0" data-tone="blue">
+  <div class="r2s-visual">
+   <div class="r2s-visual-bar">
+    <span class="r2s-visual-label" id="r2s-visual-label">Workstation &amp; Jenga USD</span>
+    <div class="segmented r2s-subtabs" id="r2s-subtabs" role="group" aria-label="Stage proof view"></div>
+   </div>
+   <div class="r2s-canvas">
+    <img id="r2s-img" src="assets/r2s-scene-usd.jpg" alt="Simulated Isaac Sim workstation and textured Jenga block USD asset." width="1500" height="619" loading="lazy" decoding="async">
+   </div>
+  </div>
+  <div class="r2s-spec" aria-live="polite">
+   <div class="r2s-spec-head">
+    <span class="r2s-badge" id="r2s-badge" aria-hidden="true">A</span>
+    <div>
+     <p class="r2s-eyebrow" id="r2s-eyebrow">Stage A · Geometry</p>
+     <h3 id="r2s-title">Scene Reconstruction</h3>
+    </div>
+   </div>
+   <p class="r2s-summary" id="r2s-summary">Station CAD, mounting photos, and measured block dimensions and mass are assembled into SimReady USD assets via an agent-assisted CAD-to-USD workflow.</p>
+   <dl class="r2s-kpis" id="r2s-kpis">
+    <div><dt>Block size</dt><dd>150 × 50 × 30 mm</dd></div>
+    <div><dt>Block mass</dt><dd>105.6 g</dd></div>
+    <div><dt>Solver</dt><dd>TGS GPU · 16/4</dd></div>
+    <div><dt>Output</dt><dd>Assembled USD</dd></div>
+   </dl>
+   <button type="button" class="text-button r2s-spotlight-btn" id="r2s-spotlight-btn">Spotlight Stage A in Figure 3 <span aria-hidden="true">→</span></button>
+  </div>
+ </div>
+
+ <div class="r2s-figure-wrap" id="r2s-figure-wrap" hidden>
+  <div class="r2s-figure-stage" data-active="0">
+   <img src="assets/fig3-real2sim.jpg?v=autoplay-202612" alt="Figure 3 of the paper: four-stage Real2Sim construction." width="1960" height="1036" loading="lazy" decoding="async">
+   <button type="button" class="r2s-quad q-a" data-r2s-quad="0" data-tone="blue" aria-label="Inspect Stage A: Scene Reconstruction"><span>A · Scene</span></button>
+   <button type="button" class="r2s-quad q-b" data-r2s-quad="1" data-tone="purple" aria-label="Inspect Stage B: Camera Alignment"><span>B · Camera</span></button>
+   <button type="button" class="r2s-quad q-c" data-r2s-quad="2" data-tone="blue" aria-label="Inspect Stage C: Robot Dynamics"><span>C · Dynamics</span></button>
+   <button type="button" class="r2s-quad q-d" data-r2s-quad="3" data-tone="purple" aria-label="Inspect Stage D: Physics Alignment"><span>D · Physics</span></button>
+  </div>
+  <div class="r2s-figure-bar">
+   <span class="fine">Hover or click any panel to inspect its calibration proof and held-out metrics.</span>
+   <a class="text-link" href="assets/fig3-real2sim.jpg" target="_blank" rel="noopener">Open full-res Figure 3 ↗</a>
+  </div>
+ </div>
 </section>
 
-<section class="section wrap" id="results">
+<section class="section" id="results">
  <div class="sec-head-inline">
   <h2 class="sec-title">Benchmark Results</h2>
   <p class="sec-desc">Two VLAs (<span class="tw-greek">π</span><sub>0.5</sub>, StarVLA-<span class="tw-greek">α</span>) and two WAMs (Fast-WAM, OpenWAM), trained and evaluated separately per domain across 12 configurations (10 episodes/setting, 960 total).</p>
  </div>
 
  <div class="metric-strip" aria-label="Evaluation metrics">
-  <span><b>TSR ↑</b> Task success rate</span>
-  <span><b>LHPR ↑</b> Long-horizon progress (credited / planned ops, no uninterrupted-prefix requirement)</span>
-  <span><b>ODR ↓</b> Non-target block disturbances / counted step</span>
-  <span><b>GSR · PSR ↑</b> Task-specific G &amp; P operation-group success (e.g., grasp &amp; place)</span>
+  <div><b>TSR ↑</b><span>Binary task success</span></div>
+  <div><b>LHPR ↑</b><span>Credited / planned ops</span></div>
+  <div><b>ODR ↓</b><span>Disturbances / step</span></div>
+  <div><b>GSR · PSR ↑</b><span>Grasp &amp; place rates</span></div>
  </div>
 
  <div class="findings-strip">
@@ -205,8 +289,8 @@
   <p class="sr-only" id="explorer-live" aria-live="polite"></p>
   <div id="explorer-chart" class="tw-levels-stack"></div>
   <div class="tw-foot-note">
-   <span>Tasks: <b>A</b> Cross · <b>B</b> Two-Block · <b>C</b> Extract &amp; Stack · <b>D</b> Insert · <b>E</b> Pushdown · <b>F</b> Tool Extraction (parentheses = planned ops).</span>
-   <span><i class="tw-dot" aria-hidden="true"></i>column best · Click any column header to sort</span>
+   <span><b>A</b> Cross · <b>B</b> Two-Block · <b>C</b> Extract &amp; Stack · <b>D</b> Insert · <b>E</b> Pushdown · <b>F</b> Tool Extraction</span>
+   <span><i class="tw-dot" aria-hidden="true"></i>Best per column · Click headers to sort</span>
   </div>
   <noscript><p class="fine">The interactive leaderboard requires JavaScript. All values are in Appendix Tables 18–21.</p></noscript>
  </div>
@@ -215,7 +299,7 @@
   <div class="chart-head">
    <div>
     <h3>SIM–REAL Progress Correspondence</h3>
-    <p class="fine">Mean successful operations per episode across all 48 paired settings (Figure 4; Appendix Tables 20–21).</p>
+    <p class="fine">Mean successful operations per episode across 48 paired REAL–SIM settings.</p>
    </div>
    <div class="segmented" role="group" aria-label="Figure view"><button type="button" data-view="interactive" aria-pressed="true">Interactive</button><button type="button" data-view="paper" aria-pressed="false">Paper Fig. 4</button></div>
   </div>
@@ -262,19 +346,24 @@
       <tr><th scope="row"><span class="tw-greek">π</span><sub>0.5</sub></th><td>0.851</td><td>0.556</td><td>4 → 4</td></tr>
      </tbody>
     </table>
-    <p class="fine">Separate checkpoints per domain; correlation reflects aggregate task difficulty agreement rather than zero-shot transfer.</p>
+    <p class="fine corr-note">Policies are trained and evaluated per domain (not zero-shot transfer).</p>
    </aside>
   </div>
   <details class="tw-details"><summary>Show per-level step counts (Tables 20–21)</summary><div id="scatter-table"></div></details>
  </div>
 </section>
 
-<section class="section wrap" id="citation">
+<section class="section" id="citation">
  <div class="citation-head">
-  <h2 class="sec-title">Citation &amp; Release Notes</h2>
+  <h2 class="sec-title">Citation &amp; Resources</h2>
   <button type="button" id="copy-citation" class="btn">Copy BibTeX</button>
  </div>
- <p class="fine release-note"><b>Open release:</b> Simulator code (<a href="https://github.com/tower-benchmark/TOWER">GitHub</a>), documentation (<a href="https://docs.tower-benchmark.com/">Docs</a>), <a href="https://huggingface.co/datasets/tower-benchmark/TOWER-SimData">600 selected raw HDF5 simulation episodes</a> (50 per configuration, curated public subset; full 6,000-episode SIM training cohort, SIM-trained checkpoints, human annotations, and real-world teleoperated demonstrations are separate), and <a href="https://huggingface.co/datasets/tower-benchmark/TOWER-Assets">SimReady USD assets</a> are publicly available.</p>
+ <div class="release-grid" aria-label="Publicly released artifacts">
+  <a class="release-card" href="https://github.com/tower-benchmark/TOWER"><b>Simulator Code</b><span>GitHub repository &amp; eval scripts ↗</span></a>
+  <a class="release-card" href="https://docs.tower-benchmark.com/"><b>Documentation</b><span>Install, tasks &amp; scoring guide ↗</span></a>
+  <a class="release-card" href="https://huggingface.co/datasets/tower-benchmark/TOWER-SimData"><b>TOWER-SimData</b><span>600 curated SIM HDF5 episodes ↗</span></a>
+  <a class="release-card" href="https://huggingface.co/datasets/tower-benchmark/TOWER-Assets"><b>SimReady Assets</b><span>Workstation &amp; Jenga USD pack ↗</span></a>
+ </div>
  <pre><code id="citation-text">@misc{tower2026,
   title = {TOWER: A Physically Grounded Benchmark for Contact-Rich, Long-Horizon Bimanual Manipulation},
   author = {Mak, Chak-Wing and Yang, Zewen and Zhang, Xiaojie and Zhu, Guanyu and Rui, Yuhan and Wang, Yu-Kai and Wu, Yinyu and Fu, Chuyao and Ge, Kuangzhi and Gao, Shengjie and Zhang, Kevin and Chi, Xiaowei and Guo, Yike and Han, Sirui and Zhang, Shanghang},
@@ -283,6 +372,8 @@
 }</code></pre>
  <p id="copy-status" aria-live="polite"></p>
 </section>
+ </div>
+</div>
 </main>
 
 <footer class="footer">
@@ -292,6 +383,6 @@
  </div>
 </footer>
 <script defer src="data.js?v=exact-202612"></script>
-<script defer src="app.js?v=exact-202612"></script>
+<script defer src="app.js?v=blue-purple-202612"></script>
 </body>
 </html>

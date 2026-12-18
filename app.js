@@ -205,7 +205,7 @@ function updateTask(shouldPlay = false) {
  const nextPoster = `assets/${mediaKey}.jpg`;
  if (player && player.getAttribute('poster') !== nextPoster) player.setAttribute('poster', nextPoster);
  if (player) player.classList.toggle('cinematic', cinematic);
- setText('task-media-caption', cinematic ? 'Simulation · 3 layers · scripted demonstration · edited recorded-state replay; speed labeled in each shot · auto-cycles A → F.' : 'Real-world recording · four synchronized camera views · original speed · auto-cycles A → F.');
+ setText('task-media-caption', cinematic ? 'Simulation (3 layers) · Scripted replay, speed labeled · Auto-cycles A → F' : 'Real world · 4 synchronized cameras, 1× speed · Auto-cycles A → F');
  document.querySelectorAll('[data-media]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.media === mediaMode)));
  document.querySelectorAll('[data-layer]').forEach(b => { b.disabled = cinematic && b.dataset.layer === '2'; });
  if (player) player.setAttribute('aria-label', `${t.name}, ${layer} layers, ${cinematic ? 'cinematic simulation' : 'real-world four camera views'}`);
@@ -909,4 +909,204 @@ $$('[data-view]').forEach(b => b.addEventListener('click', () => {
 renderExplorer();
 renderScatter();
 observeWidth(scatterEl, renderScatter);
+
+/* ------------------------------------------- Real2Sim metrology explorer */
+const r2sStages = [
+ {
+  letter: 'A', tone: 'blue', eyebrow: 'Stage A · Geometry', title: 'Scene Reconstruction',
+  summary: 'Station CAD, mounting photos, and measured block dimensions and mass are assembled into SimReady USD assets via an agent-assisted CAD-to-USD workflow.',
+  kpis: [
+   ['Block size', '150 × 50 × 30 mm'],
+   ['Block mass', '105.6 g'],
+   ['Solver', 'TGS GPU · 16/4'],
+   ['Output', 'SimReady USD']
+  ],
+  views: [
+   {id: 'usd', label: 'USD Assets', title: 'Workstation & Jenga USD', src: 'assets/r2s-scene-usd.jpg', alt: 'Simulated Isaac Sim workstation and textured Jenga block USD asset.'},
+   {id: 'diag', label: 'Pipeline', title: 'CAD-to-USD Pipeline', src: 'assets/r2s-panel-A.jpg', alt: 'Panel A of Figure 3: CAD and photo inputs assembled into workstation and block USD assets.'}
+  ]
+ },
+ {
+  letter: 'B', tone: 'purple', eyebrow: 'Stage B · Vision Metrology', title: 'Camera Alignment',
+  summary: 'Point-to-plane ICP with silhouette, contour, and depth losses aligns static RGB-D views without fiducials; wrist cameras fit multi-pose gripper silhouettes.',
+  kpis: [
+   ['Static IoU', '0.935 / 0.910'],
+   ['Table depth P50', '2.39 mm'],
+   ['Left wrist IoU', '0.727 → 0.855'],
+   ['Back wrist IoU', '0.912 (2.35 px)']
+  ],
+  views: [
+   {id: 'fixed', label: 'Fixed Overlay', title: 'Fixed Camera Overlay', src: 'assets/r2s-camera-fixed.jpg', alt: 'Fixed camera alignment comparing reality, simulation, and red-cyan overlay with 0.935 Jenga IoU.'},
+   {id: 'wrist', label: 'Wrist Masks', title: 'Wrist Silhouette Masks', src: 'assets/r2s-camera-wrist.jpg', alt: 'Wrist camera multi-pose silhouette alignment before and after optimization.'},
+   {id: 'diag', label: 'Diagram', title: 'Calibration Pipeline', src: 'assets/r2s-panel-B.jpg', alt: 'Panel B of Figure 3: fixed and wrist camera alignment stages.'}
+  ]
+ },
+ {
+  letter: 'C', tone: 'blue', eyebrow: 'Stage C · System ID', title: 'Robot Dynamics Alignment',
+  summary: 'Two-stage CMA-ES fits armature, joint friction, command delay, and PD gains per arm against free-motion step and sine joint trajectories in Isaac Lab.',
+  kpis: [
+   ['Pos RMSE drop', '−28.0% / −18.5%'],
+   ['Vel RMSE drop', '−45.2% / −51.1%'],
+   ['Fitted delay', '5 ms / 10 ms'],
+   ['Trajectories / arm', '28 fit · 28 test']
+  ],
+  views: [
+   {id: 'cma', label: 'CMA-ES Curves', title: 'Two-Stage CMA-ES & Held-Out Response', src: 'assets/r2s-panel-C.jpg', alt: 'Panel C of Figure 3: two-stage CMA-ES dynamics identification and simulated vs recorded joint motion.'}
+  ]
+ },
+ {
+  letter: 'D', tone: 'purple', eyebrow: 'Stage D · Contact Physics', title: 'Physics Alignment',
+  summary: 'A robot-held digital force gauge measures breakaway and sliding tangential forces across ten static and ten dynamic trials per contact pair.',
+  kpis: [
+   ['Jenga–Jenga μs', '0.551 ± 0.046'],
+   ['Jenga–Jenga μd', '0.263 ± 0.029'],
+   ['Jenga–PLA μs / μd', '0.392 / 0.242'],
+   ['Trials / pair', '10 static · 10 dyn']
+  ],
+  views: [
+   {id: 'curve', label: 'Friction Curves', title: 'Breakaway & Sliding Friction', src: 'assets/r2s-panel-D.jpg', alt: 'Panel D of Figure 3: force-gauge friction measurement equations and breakaway-to-sliding curve.'},
+   {id: 'photos', label: 'Apparatus', title: 'Force-Gauge Setup', src: 'assets/r2s-friction-photos.jpg', alt: 'Physical force-gauge friction tests on Jenga-Jenga and Jenga-PLA surfaces.'}
+  ]
+ }
+];
+
+const r2sPanel = document.getElementById('r2s-panel');
+const r2sFigureWrap = document.getElementById('r2s-figure-wrap');
+const r2sTabs = $$('[data-r2s-stage]');
+const r2sQuads = $$('[data-r2s-quad]');
+const r2sModeBtns = $$('[data-r2s-mode]');
+const r2sSubtabs = document.getElementById('r2s-subtabs');
+const r2sImg = document.getElementById('r2s-img');
+const r2sVisualLabel = document.getElementById('r2s-visual-label');
+const r2sKpis = document.getElementById('r2s-kpis');
+const r2sSpotBtn = document.getElementById('r2s-spotlight-btn');
+
+let r2sStageIdx = 0;
+let r2sMode = 'inspector';
+const r2sViewIdx = [0, 0, 0, 0];
+
+function renderR2sView() {
+ const st = r2sStages[r2sStageIdx];
+ const v = st.views[r2sViewIdx[r2sStageIdx]] || st.views[0];
+ if (r2sImg) { r2sImg.src = v.src; r2sImg.alt = v.alt; }
+ if (r2sVisualLabel) r2sVisualLabel.textContent = v.title;
+ if (r2sSubtabs) {
+  if (st.views.length <= 1) {
+   r2sSubtabs.hidden = true;
+   r2sSubtabs.innerHTML = '';
+  } else {
+   r2sSubtabs.hidden = false;
+   r2sSubtabs.innerHTML = '';
+   st.views.forEach((vw, idx) => {
+    const b = el('button', {type: 'button', 'aria-pressed': String(idx === r2sViewIdx[r2sStageIdx])}, r2sSubtabs, vw.label);
+    b.addEventListener('click', () => { r2sViewIdx[r2sStageIdx] = idx; renderR2sView(); });
+   });
+  }
+ }
+}
+
+function renderR2s() {
+ const st = r2sStages[r2sStageIdx];
+ r2sTabs.forEach((b, idx) => {
+  const on = idx === r2sStageIdx;
+  b.setAttribute('aria-selected', String(on));
+  b.tabIndex = on ? 0 : -1;
+ });
+ r2sQuads.forEach((q, idx) => q.classList.toggle('is-active', idx === r2sStageIdx));
+ if (r2sPanel) {
+  r2sPanel.dataset.tone = st.tone;
+  r2sPanel.setAttribute('aria-labelledby', `r2s-tab-${r2sStageIdx}`);
+  r2sPanel.hidden = r2sMode !== 'inspector';
+ }
+ if (r2sFigureWrap) r2sFigureWrap.hidden = r2sMode !== 'figure';
+ r2sModeBtns.forEach(b => b.setAttribute('aria-pressed', String(b.dataset.r2sMode === r2sMode)));
+ setText('r2s-badge', st.letter);
+ setText('r2s-eyebrow', st.eyebrow);
+ setText('r2s-title', st.title);
+ setText('r2s-summary', st.summary);
+ if (r2sSpotBtn && r2sSpotBtn.firstChild) r2sSpotBtn.firstChild.textContent = `Spotlight Stage ${st.letter} in Figure 3 `;
+ if (r2sKpis) {
+  r2sKpis.innerHTML = '';
+  for (const [k, val] of st.kpis) {
+   const box = el('div', {}, r2sKpis);
+   el('dt', {}, box, k);
+   el('dd', {}, box, val);
+  }
+ }
+ renderR2sView();
+}
+
+if (r2sPanel) {
+ r2sTabs.forEach((b, idx) => {
+  b.addEventListener('click', () => { r2sStageIdx = idx; renderR2s(); });
+  b.addEventListener('keydown', e => {
+   if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+   e.preventDefault();
+   r2sStageIdx = (r2sStageIdx + (e.key === 'ArrowRight' ? 1 : r2sStages.length - 1)) % r2sStages.length;
+   renderR2s();
+   r2sTabs[r2sStageIdx].focus();
+  });
+ });
+ r2sModeBtns.forEach(b => b.addEventListener('click', () => {
+  r2sMode = b.dataset.r2sMode;
+  renderR2s();
+ }));
+ r2sQuads.forEach((q, idx) => q.addEventListener('click', () => {
+  r2sStageIdx = idx;
+  r2sMode = 'inspector';
+  renderR2s();
+ }));
+ if (r2sSpotBtn) r2sSpotBtn.addEventListener('click', () => {
+  r2sMode = 'figure';
+  renderR2s();
+ });
+ renderR2s();
+}
+
+/* ----------------------------------------------------- topbar & left TOC */
+const topbar = document.getElementById('topbar');
+const heroResourceBar = $('.hero .resource-bar');
+const tocLinks = $$('#toc-nav a[href^="#"]');
+const tocTargets = tocLinks.map(a => ({
+ link: a,
+ target: document.getElementById(a.getAttribute('href').slice(1))
+})).filter(x => x.target);
+
+let tocTick = false;
+function syncScrollChrome() {
+ tocTick = false;
+ if (topbar) {
+  topbar.dataset.scrolled = window.scrollY > 12 ? 'true' : 'false';
+  const passed = heroResourceBar ? heroResourceBar.getBoundingClientRect().bottom < 56 : window.scrollY > 360;
+  topbar.dataset.heroPassed = passed ? 'true' : 'false';
+ }
+ if (!tocTargets.length) return;
+ const atBottom = window.scrollY > 0 && window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 24;
+ let active = tocTargets[0].link;
+ if (atBottom) {
+  active = tocTargets[tocTargets.length - 1].link;
+ } else {
+  const cutoff = 148;
+  for (const item of tocTargets) {
+   if (item.target.getBoundingClientRect().top <= cutoff) active = item.link;
+  }
+ }
+ for (const item of tocTargets) {
+  if (item.link === active) item.link.setAttribute('aria-current', 'true');
+  else item.link.removeAttribute('aria-current');
+ }
+}
+function queueScrollChrome() {
+ if (!tocTick) {
+  tocTick = true;
+  requestAnimationFrame(syncScrollChrome);
+ }
+}
+window.addEventListener('scroll', queueScrollChrome, {passive: true});
+window.addEventListener('resize', queueScrollChrome, {passive: true});
+tocLinks.forEach(a => a.addEventListener('click', () => {
+ tocLinks.forEach(x => x.removeAttribute('aria-current'));
+ a.setAttribute('aria-current', 'true');
+}));
+syncScrollChrome();
 })();
