@@ -38,7 +38,7 @@ if (document.addEventListener) {
 const tasks = [
  {id: 'task2', letter: 'A', name: 'Cross Transfer', level: 'Easy', ops: {2: [2, 2], 3: [3, 3]}, seconds: {2: 83.0, 3: 107.5},
   plan: 'Per source layer: grasp → place',
-  description: 'Each source layer holds one target block, with adjacent layers rotated by about 90°. The robot transfers blocks one by one and rebuilds the layer order and cross orientation on the destination base.'},
+  description: 'Each source layer holds one target block, with adjacent layers rotated 90°. The robot transfers blocks one by one, rebuilding the layer order and cross orientation on the new base.'},
  {id: 'task1', letter: 'B', name: 'Two-Block Transfer', level: 'Easy', ops: {2: [4, 4], 3: [6, 6]}, seconds: {2: 113.7, 3: 160.8},
   plan: 'Per block: grasp → place; two blocks per layer',
   description: 'Each layer holds two side blocks in alternating orientation. The robot must preserve within-layer spacing and layer-to-layer orientation while rebuilding the tower; an early placement error changes the support for every later block.'},
@@ -50,7 +50,7 @@ const tasks = [
   description: 'The robot grasps an additional block, aligns it with the narrow gap between two side blocks, inserts it, and pushes it to the required depth. Small angular errors can jam the block or disturb the surrounding structure.'},
  {id: 'task4', letter: 'E', name: 'Layerwise Pushdown', level: 'Hard', ops: {2: [3, 3], 3: [6, 3]}, seconds: {2: 78.2, 3: 111.2},
   plan: 'Each prescribed push is one step, layer by layer',
-  description: 'Starting at the top of a full tower, the robot pushes designated blocks in a prescribed arm-specific order before moving to the next layer. Each contact changes the structure presented to later actions.'},
+  description: 'Starting at the top of a full tower, the robot pushes designated blocks in a prescribed arm-specific order layer by layer. Each contact shifts the structure for later actions.'},
  {id: 'task7', letter: 'F', name: 'Tool-Assisted Extraction', level: 'Hard', ops: {2: [5, 3], 3: [10, 6]}, seconds: {2: 126.2, 3: 204.8},
   plan: 'Per cycle: grasp tool → two pushes → place tool → two × (grasp → extract → place)',
   description: 'One arm grasps a dedicated red tool, pushes two designated side blocks into graspable configurations, and returns the tool. The other arm then extracts the exposed blocks and places them in the destination region.'}
@@ -743,7 +743,7 @@ function renderScatter() {
 
  const names = POLICIES.filter(p => sc.visible.has(p.id)).map(p => p.name);
  document.getElementById('scatter-summary').textContent =
-  `${shown.length} of 48 settings shown · ${names.length === 4 ? 'all four policies' : names.join(', ')} · ${sc.layer === 'all' ? 'both heights' : `${sc.layer} layers`}. Each point averages ten episodes per domain.`;
+  `${shown.length}/48 settings · ${names.length === 4 ? 'all 4 policies' : names.join(', ')} · ${sc.layer === 'all' ? 'both heights' : `${sc.layer}L`} · 10 eps/domain per point.`;
  renderScatterTable(shown);
  if (sc.active != null && sc.points[sc.active] && sc.points[sc.active].shown) showScatterTip(sc.active);
  else hideScatterTip();

@@ -16,7 +16,7 @@
 <link rel="preload" as="font" href="assets/fonts/ibm-plex-sans-var.woff2" type="font/woff2" crossorigin>
 <link rel="preload" as="font" href="assets/fonts/jetbrains-mono-var.woff2" type="font/woff2" crossorigin>
 <link rel="preload" as="image" href="assets/tower-logo.png" fetchpriority="high">
-<link rel="stylesheet" href="style.css?v=r2s-single-fig-202612">
+<link rel="stylesheet" href="style.css?v=no-orphans-202612">
 </head>
 <body>
 <a class="skip" href="#abstract">Skip to content</a>
@@ -172,15 +172,15 @@
   <div class="r2s-proof-grid">
    <figure class="r2s-proof-item">
     <a href="assets/r2s-scene-usd.jpg" target="_blank" rel="noopener"><img src="assets/r2s-scene-usd.jpg" alt="Simulated Isaac Sim workstation and textured Jenga block USD asset." width="1500" height="619" loading="lazy" decoding="async"></a>
-    <figcaption><b>Stage A · SimReady USD</b>Textured workstation and 105.6 g Jenga block in Isaac Sim.</figcaption>
+    <figcaption><b>Stage A · SimReady USD</b>Isaac Sim station &amp; 105.6 g Jenga block.</figcaption>
    </figure>
    <figure class="r2s-proof-item">
     <a href="assets/r2s-camera-fixed.jpg" target="_blank" rel="noopener"><img src="assets/r2s-camera-fixed.jpg" alt="Fixed camera alignment comparing reality, simulation, and red-cyan overlay." width="1487" height="782" loading="lazy" decoding="async"></a>
-    <figcaption><b>Stage B · Fixed Camera Overlay</b>0.935 / 0.910 Jenga IoU across optimized and verification views.</figcaption>
+    <figcaption><b>Stage B · Fixed Camera Overlay</b>0.935 / 0.910 Jenga IoU across static views.</figcaption>
    </figure>
    <figure class="r2s-proof-item">
     <a href="assets/r2s-friction-photos.jpg" target="_blank" rel="noopener"><img src="assets/r2s-friction-photos.jpg" alt="Physical force-gauge friction tests on Jenga-Jenga and Jenga-PLA surfaces." width="1464" height="720" loading="lazy" decoding="async"></a>
-    <figcaption><b>Stage D · Force-Gauge Apparatus</b>Robot-held gauge testing Jenga–Jenga (0.551 / 0.263) and Jenga–PLA contact.</figcaption>
+    <figcaption><b>Stage D · Force-Gauge Apparatus</b>Jenga–Jenga (0.551 / 0.263) &amp; Jenga–PLA.</figcaption>
    </figure>
   </div>
  </details>
@@ -201,7 +201,7 @@
 
  <div class="findings-strip">
   <div>
-   <b>Partial progress under zero TSR.</b> 31 zero-TSR settings still span <strong>11.9–77.5% LHPR</strong> (e.g., Fast-WAM reaches 77.5% on REAL D-3L).
+   <b>Partial progress under zero TSR.</b> 31 zero-TSR settings span <strong>11.9–77.5% LHPR</strong> (Fast-WAM reaches 77.5% on REAL D-3L).
    <button type="button" class="inline-jump" data-show="partial">View D-3L →</button>
   </div>
   <div>
@@ -209,7 +209,7 @@
    <button type="button" class="inline-jump" data-show="height">Compare 2L/3L →</button>
   </div>
   <div>
-   <b>SIM–REAL correspondence.</b> Across 48 paired settings, <strong>Pearson <i>r</i> = 0.880</strong> (mean absolute gap 0.994 ops/ep; normalized MMRV 0.1217).
+   <b>SIM–REAL correspondence.</b> Across 48 paired settings, <strong>Pearson <i>r</i> = 0.880</strong> (0.994 ops/ep gap; MMRV 0.1217).
    <button type="button" class="inline-jump" data-show="correspondence">Scatter plot →</button>
   </div>
  </div>
@@ -303,7 +303,7 @@
       <tr><th scope="row"><span class="tw-greek">π</span><sub>0.5</sub></th><td>0.851</td><td>0.556</td><td>4 → 4</td></tr>
      </tbody>
     </table>
-    <p class="fine corr-note">Policies are trained and evaluated per domain (not zero-shot transfer).</p>
+    <p class="fine corr-note">Separate per-domain checkpoints (not zero-shot transfer).</p>
    </aside>
   </div>
   <details class="tw-details"><summary>Show per-level step counts (Tables 20–21)</summary><div id="scatter-table"></div></details>
@@ -340,6 +340,6 @@
  </div>
 </footer>
 <script defer src="data.js?v=exact-202612"></script>
-<script defer src="app.js?v=r2s-single-fig-202612"></script>
+<script defer src="app.js?v=no-orphans-202612"></script>
 </body>
 </html>
