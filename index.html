@@ -16,7 +16,7 @@
 <link rel="preload" as="font" href="assets/fonts/ibm-plex-sans-var.woff2" type="font/woff2" crossorigin>
 <link rel="preload" as="font" href="assets/fonts/jetbrains-mono-var.woff2" type="font/woff2" crossorigin>
 <link rel="preload" as="image" href="assets/tower-logo.png" fetchpriority="high">
-<link rel="stylesheet" href="style.css?v=blue-purple-202612">
+<link rel="stylesheet" href="style.css?v=r2s-single-fig-202612">
 </head>
 <body>
 <a class="skip" href="#abstract">Skip to content</a>
@@ -152,81 +152,38 @@
 </section>
 
 <section class="section" id="real2sim">
- <div class="r2s-head">
-  <div>
-   <h2 class="sec-title">Real2Sim Pipeline</h2>
-   <p class="sec-desc">Four-stage physical metrology linking the NERO station to Isaac Sim.</p>
-  </div>
-  <div class="segmented" role="group" aria-label="Real2Sim view mode">
-   <button type="button" data-r2s-mode="inspector" aria-pressed="true">Stage Inspector</button>
-   <button type="button" data-r2s-mode="figure" aria-pressed="false">Full Figure 3</button>
+ <div class="sec-head-inline">
+  <h2 class="sec-title">Real2Sim Pipeline</h2>
+  <p class="sec-desc">Four-stage physical metrology and system identification linking the physical NERO station to Isaac Sim.</p>
+ </div>
+
+ <div class="r2s-frame">
+  <a class="r2s-figure-link" href="assets/fig3-real2sim.jpg" target="_blank" rel="noopener" aria-label="Open Figure 3 at full resolution">
+   <img src="assets/fig3-real2sim.jpg?v=autoplay-202612" alt="Figure 3 of the paper: four-stage Real2Sim construction covering scene reconstruction, camera alignment, robot dynamics alignment, and force-gauge physics alignment." width="1960" height="1036" loading="lazy" decoding="async">
+  </a>
+  <div class="r2s-frame-bar">
+   <span><b>Figure 3. Real2Sim construction.</b> Scene USD reconstruction, fixed &amp; wrist camera alignment, two-stage CMA-ES dynamics fitting, and force-gauge friction measurement.</span>
+   <a class="text-link" href="assets/fig3-real2sim.jpg" target="_blank" rel="noopener">Open full-res ↗</a>
   </div>
  </div>
 
- <div class="r2s-rail" role="tablist" aria-label="Real2Sim calibration stages">
-  <button type="button" role="tab" id="r2s-tab-0" aria-selected="true" aria-controls="r2s-panel" data-r2s-stage="0" data-tone="blue">
-   <span class="r2s-step-top"><span class="r2s-step-id">A</span><span class="r2s-step-kpi">105.6 g · USD</span></span>
-   <span class="r2s-step-name">Scene Reconstruction</span>
-  </button>
-  <span class="r2s-arrow" aria-hidden="true">→</span>
-  <button type="button" role="tab" id="r2s-tab-1" aria-selected="false" aria-controls="r2s-panel" data-r2s-stage="1" data-tone="purple" tabindex="-1">
-   <span class="r2s-step-top"><span class="r2s-step-id">B</span><span class="r2s-step-kpi">0.935 IoU</span></span>
-   <span class="r2s-step-name">Camera Alignment</span>
-  </button>
-  <span class="r2s-arrow" aria-hidden="true">→</span>
-  <button type="button" role="tab" id="r2s-tab-2" aria-selected="false" aria-controls="r2s-panel" data-r2s-stage="2" data-tone="blue" tabindex="-1">
-   <span class="r2s-step-top"><span class="r2s-step-id">C</span><span class="r2s-step-kpi">−51.1% Vel RMSE</span></span>
-   <span class="r2s-step-name">Robot Dynamics</span>
-  </button>
-  <span class="r2s-arrow" aria-hidden="true">→</span>
-  <button type="button" role="tab" id="r2s-tab-3" aria-selected="false" aria-controls="r2s-panel" data-r2s-stage="3" data-tone="purple" tabindex="-1">
-   <span class="r2s-step-top"><span class="r2s-step-id">D</span><span class="r2s-step-kpi">μs 0.551 · μd 0.263</span></span>
-   <span class="r2s-step-name">Physics Alignment</span>
-  </button>
- </div>
-
- <div class="r2s-inspector" id="r2s-panel" role="tabpanel" aria-labelledby="r2s-tab-0" data-tone="blue">
-  <div class="r2s-visual">
-   <div class="r2s-visual-bar">
-    <span class="r2s-visual-label" id="r2s-visual-label">Workstation &amp; Jenga USD</span>
-    <div class="segmented r2s-subtabs" id="r2s-subtabs" role="group" aria-label="Stage proof view"></div>
-   </div>
-   <div class="r2s-canvas">
-    <img id="r2s-img" src="assets/r2s-scene-usd.jpg" alt="Simulated Isaac Sim workstation and textured Jenga block USD asset." width="1500" height="619" loading="lazy" decoding="async">
-   </div>
+ <details class="r2s-proofs">
+  <summary>Show Appendix E visual calibration proofs (USD assets, camera overlay, force-gauge setup)</summary>
+  <div class="r2s-proof-grid">
+   <figure class="r2s-proof-item">
+    <a href="assets/r2s-scene-usd.jpg" target="_blank" rel="noopener"><img src="assets/r2s-scene-usd.jpg" alt="Simulated Isaac Sim workstation and textured Jenga block USD asset." width="1500" height="619" loading="lazy" decoding="async"></a>
+    <figcaption><b>Stage A · SimReady USD</b>Textured workstation and 105.6 g Jenga block in Isaac Sim.</figcaption>
+   </figure>
+   <figure class="r2s-proof-item">
+    <a href="assets/r2s-camera-fixed.jpg" target="_blank" rel="noopener"><img src="assets/r2s-camera-fixed.jpg" alt="Fixed camera alignment comparing reality, simulation, and red-cyan overlay." width="1487" height="782" loading="lazy" decoding="async"></a>
+    <figcaption><b>Stage B · Fixed Camera Overlay</b>0.935 / 0.910 Jenga IoU across optimized and verification views.</figcaption>
+   </figure>
+   <figure class="r2s-proof-item">
+    <a href="assets/r2s-friction-photos.jpg" target="_blank" rel="noopener"><img src="assets/r2s-friction-photos.jpg" alt="Physical force-gauge friction tests on Jenga-Jenga and Jenga-PLA surfaces." width="1464" height="720" loading="lazy" decoding="async"></a>
+    <figcaption><b>Stage D · Force-Gauge Apparatus</b>Robot-held gauge testing Jenga–Jenga (0.551 / 0.263) and Jenga–PLA contact.</figcaption>
+   </figure>
   </div>
-  <div class="r2s-spec" aria-live="polite">
-   <div class="r2s-spec-head">
-    <span class="r2s-badge" id="r2s-badge" aria-hidden="true">A</span>
-    <div>
-     <p class="r2s-eyebrow" id="r2s-eyebrow">Stage A · Geometry</p>
-     <h3 id="r2s-title">Scene Reconstruction</h3>
-    </div>
-   </div>
-   <p class="r2s-summary" id="r2s-summary">Station CAD, mounting photos, and measured block dimensions and mass are assembled into SimReady USD assets via an agent-assisted CAD-to-USD workflow.</p>
-   <dl class="r2s-kpis" id="r2s-kpis">
-    <div><dt>Block size</dt><dd>150 × 50 × 30 mm</dd></div>
-    <div><dt>Block mass</dt><dd>105.6 g</dd></div>
-    <div><dt>Solver</dt><dd>TGS GPU · 16/4</dd></div>
-    <div><dt>Output</dt><dd>Assembled USD</dd></div>
-   </dl>
-   <button type="button" class="text-button r2s-spotlight-btn" id="r2s-spotlight-btn">Spotlight Stage A in Figure 3 <span aria-hidden="true">→</span></button>
-  </div>
- </div>
-
- <div class="r2s-figure-wrap" id="r2s-figure-wrap" hidden>
-  <div class="r2s-figure-stage" data-active="0">
-   <img src="assets/fig3-real2sim.jpg?v=autoplay-202612" alt="Figure 3 of the paper: four-stage Real2Sim construction." width="1960" height="1036" loading="lazy" decoding="async">
-   <button type="button" class="r2s-quad q-a" data-r2s-quad="0" data-tone="blue" aria-label="Inspect Stage A: Scene Reconstruction"><span>A · Scene</span></button>
-   <button type="button" class="r2s-quad q-b" data-r2s-quad="1" data-tone="purple" aria-label="Inspect Stage B: Camera Alignment"><span>B · Camera</span></button>
-   <button type="button" class="r2s-quad q-c" data-r2s-quad="2" data-tone="blue" aria-label="Inspect Stage C: Robot Dynamics"><span>C · Dynamics</span></button>
-   <button type="button" class="r2s-quad q-d" data-r2s-quad="3" data-tone="purple" aria-label="Inspect Stage D: Physics Alignment"><span>D · Physics</span></button>
-  </div>
-  <div class="r2s-figure-bar">
-   <span class="fine">Hover or click any panel to inspect its calibration proof and held-out metrics.</span>
-   <a class="text-link" href="assets/fig3-real2sim.jpg" target="_blank" rel="noopener">Open full-res Figure 3 ↗</a>
-  </div>
- </div>
+ </details>
 </section>
 
 <section class="section" id="results">
@@ -383,6 +340,6 @@
  </div>
 </footer>
 <script defer src="data.js?v=exact-202612"></script>
-<script defer src="app.js?v=blue-purple-202612"></script>
+<script defer src="app.js?v=r2s-single-fig-202612"></script>
 </body>
 </html>
