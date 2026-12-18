@@ -16,7 +16,7 @@
 <link rel="preload" as="font" href="assets/fonts/ibm-plex-sans-var.woff2" type="font/woff2" crossorigin>
 <link rel="preload" as="font" href="assets/fonts/jetbrains-mono-var.woff2" type="font/woff2" crossorigin>
 <link rel="preload" as="image" href="assets/tower-logo.png" fetchpriority="high">
-<link rel="stylesheet" href="style.css?v=iclr2027-v2-202612">
+<link rel="stylesheet" href="style.css?v=centered-iclr2027-202612">
 </head>
 <body>
 <a class="skip" href="#abstract">Skip to content</a>
@@ -40,36 +40,31 @@
 
 <main>
 <section class="hero wrap" id="top">
- <div class="hero-top">
-  <img class="logo" src="assets/tower-logo.png" alt="" aria-hidden="true" width="1000" height="285">
-  <span class="hero-divider" aria-hidden="true"></span>
-  <h1 class="hero-h1"><span class="title-text"><span class="title-brand">TOWER</span>: A Physically Grounded Benchmark for <span style="white-space:nowrap">Contact&#8209;Rich,</span> <span style="white-space:nowrap">Long&#8209;Horizon</span> Bimanual Manipulation</span></h1>
-  <span class="venue-badge"><span class="venue-dot" aria-hidden="true"></span>ICLR 2027 Accepted</span>
- </div>
+ <div class="venue-row"><span class="venue-badge"><span class="venue-dot" aria-hidden="true"></span>ICLR 2027 Accepted</span></div>
+ <h1 class="hero-h1">
+  <img class="logo" src="assets/tower-logo.png" alt="TOWER" width="1000" height="285">
+  <span class="sr-only">: </span>
+  <span class="title-text">A Physically Grounded Benchmark for <span style="white-space:nowrap">Contact&#8209;Rich,</span> <span style="white-space:nowrap">Long&#8209;Horizon</span> Bimanual Manipulation</span>
+ </h1>
  <p class="authors">Chak&#8209;Wing&nbsp;Mak<sup>1,3,*</sup>, Zewen&nbsp;Yang<sup>1,3,*</sup>, Xiaojie&nbsp;Zhang<sup>2,*,†</sup>, Guanyu&nbsp;Zhu<sup>3</sup>, Yuhan&nbsp;Rui<sup>3</sup>, Yu&#8209;Kai&nbsp;Wang<sup>1</sup>, Yinyu&nbsp;Wu<sup>1</sup>, Chuyao&nbsp;Fu<sup>3</sup>, Kuangzhi&nbsp;Ge<sup>3</sup>, Shengjie&nbsp;Gao<sup>3</sup>, Kevin&nbsp;Zhang<sup>1,3</sup>, Xiaowei&nbsp;Chi<sup>2,3</sup>, Yike&nbsp;Guo<sup>2</sup>, Sirui&nbsp;Han<sup>2,‡</sup>, Shanghang&nbsp;Zhang<sup>1,‡</sup></p>
  <ul class="affiliations">
-  <li class="affil-full"><sup>1</sup>State Key Laboratory of Multimedia Information Processing, School of Computer Science, Peking University</li>
+  <li><sup>1</sup>State Key Laboratory of Multimedia Information Processing, School of Computer Science, Peking University</li>
   <li><sup>2</sup>The Hong Kong University of Science and Technology</li>
   <li><sup>3</sup>Muka Robotics</li>
-  <li class="meta-sep" aria-hidden="true">·</li>
-  <li class="meta-note"><sup>*</sup>Equal contribution</li>
-  <li class="meta-note"><sup>†</sup>Project leader</li>
-  <li class="meta-note"><sup>‡</sup>Corresponding authors</li>
  </ul>
- <div class="hero-footer-bar">
-  <div class="resource-bar" role="navigation" aria-label="Paper and resources">
-   <a class="btn btn-primary" href="https://github.com/tower-benchmark/TOWER"><svg viewBox="0 0 16 16" aria-hidden="true" class="fill-icon"><path d="M8 0C3.58 0 0 3.58 0 8a8 8 0 0 0 5.47 7.59c.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.65 7.65 0 0 1 4 0c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>Code</a>
-   <a class="btn" href="https://docs.tower-benchmark.com/"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h6a2 2 0 0 1 2 2v12a2 2 0 0 0-2-2H4zM20 5h-6a2 2 0 0 0-2 2v12a2 2 0 0 1 2-2h6z"/></svg>Docs</a>
-   <a class="btn" href="https://huggingface.co/datasets/tower-benchmark/TOWER-SimData"><svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="6" rx="7" ry="3"/><path d="M5 6v6c0 1.66 3.13 3 7 3s7-1.34 7-3V6"/><path d="M5 12v6c0 1.66 3.13 3 7 3s7-1.34 7-3v-6"/></svg>Dataset</a>
-   <a class="btn" href="https://huggingface.co/datasets/tower-benchmark/TOWER-Assets"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 3 7.5 12 12l9-4.5L12 3z"/><path d="m3 12.5 9 4.5 9-4.5"/><path d="m3 17 9 4.5 9-4.5"/></svg>USD Assets</a>
-   <a class="btn" href="https://challenge.tower-benchmark.com/"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4h8v5a4 4 0 0 1-8 0zM12 13v4M8 20h8M8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4"/></svg>Challenge</a>
-   <span class="btn btn-soon" aria-disabled="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M9 13h6M9 17h4"/></svg>arXiv (Soon)</span>
-  </div>
-  <div class="institution-logos" role="group" aria-label="Author institutions">
-   <div class="institution-mark pku-mark"><img src="assets/pku-logo.png" alt="Peking University" title="Peking University"></div>
-   <div class="institution-mark hkust-mark"><img src="assets/hkust-logo.svg" alt="The Hong Kong University of Science and Technology" title="The Hong Kong University of Science and Technology"></div>
-   <div class="institution-mark muka-mark"><img src="assets/muka-logo.png" alt="Muka Robotics" title="Muka Robotics"></div>
-  </div>
+ <p class="notes"><span><sup>*</sup>Equal contribution</span><span><sup>†</sup>Project leader</span><span><sup>‡</sup>Corresponding authors</span></p>
+ <div class="institution-logos" role="group" aria-label="Author institutions">
+  <div class="institution-mark pku-mark"><img src="assets/pku-logo.png" alt="Peking University" title="Peking University"></div>
+  <div class="institution-mark hkust-mark"><img src="assets/hkust-logo.svg" alt="The Hong Kong University of Science and Technology" title="The Hong Kong University of Science and Technology"></div>
+  <div class="institution-mark muka-mark"><img src="assets/muka-logo.png" alt="Muka Robotics" title="Muka Robotics"></div>
+ </div>
+ <div class="resource-bar" role="navigation" aria-label="Paper and resources">
+  <a class="btn btn-primary" href="https://github.com/tower-benchmark/TOWER"><svg viewBox="0 0 16 16" aria-hidden="true" class="fill-icon"><path d="M8 0C3.58 0 0 3.58 0 8a8 8 0 0 0 5.47 7.59c.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.65 7.65 0 0 1 4 0c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>Code</a>
+  <a class="btn" href="https://docs.tower-benchmark.com/"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h6a2 2 0 0 1 2 2v12a2 2 0 0 0-2-2H4zM20 5h-6a2 2 0 0 0-2 2v12a2 2 0 0 1 2-2h6z"/></svg>Docs</a>
+  <a class="btn" href="https://huggingface.co/datasets/tower-benchmark/TOWER-SimData"><svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="6" rx="7" ry="3"/><path d="M5 6v6c0 1.66 3.13 3 7 3s7-1.34 7-3V6"/><path d="M5 12v6c0 1.66 3.13 3 7 3s7-1.34 7-3v-6"/></svg>Dataset</a>
+  <a class="btn" href="https://huggingface.co/datasets/tower-benchmark/TOWER-Assets"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 3 7.5 12 12l9-4.5L12 3z"/><path d="m3 12.5 9 4.5 9-4.5"/><path d="m3 17 9 4.5 9-4.5"/></svg>USD Assets</a>
+  <a class="btn" href="https://challenge.tower-benchmark.com/"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4h8v5a4 4 0 0 1-8 0zM12 13v4M8 20h8M8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4"/></svg>Challenge</a>
+  <span class="btn btn-soon" aria-disabled="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M9 13h6M9 17h4"/></svg>arXiv (Soon)</span>
  </div>
 </section>
 
@@ -77,9 +72,13 @@
  <h2 class="sr-only" id="teaser-title">TOWER project trailer</h2>
  <figure class="domain-tile">
   <div class="tile-media wide">
-   <video id="trailer-video" autoplay muted loop controls playsinline preload="metadata" poster="assets/tower-trailer-v2-poster.jpg?v=autoplay-202612" aria-label="TOWER two-minute project trailer with music"><source src="assets/tower-trailer-v2.mp4?v=phys-3affil-202612" type="video/mp4">Your browser does not support embedded video. <a href="assets/tower-trailer-v2.mp4?v=phys-3affil-202612">Watch the TOWER trailer</a>.</video>
+   <video id="trailer-video" autoplay muted loop controls playsinline preload="metadata" poster="assets/tower-trailer-v2-poster.jpg?v=autoplay-202612" aria-label="TOWER two-minute project trailer with music" aria-describedby="trailer-caption"><source src="assets/tower-trailer-v2.mp4?v=phys-3affil-202612" type="video/mp4">Your browser does not support embedded video. <a href="assets/tower-trailer-v2.mp4?v=phys-3affil-202612">Watch the TOWER trailer</a>.</video>
    <button type="button" class="unmute-pill" id="trailer-unmute" aria-pressed="false" aria-label="Unmute trailer audio"><svg class="vol-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5 6 9H2v6h4l5 4V5z"/><path class="vol-off" d="m22 9-6 6M16 9l6 6"/><path class="vol-on" d="M15.5 8.5a5 5 0 0 1 0 7M19 5a9.5 9.5 0 0 1 0 14"/></svg><span>Unmute</span></button>
   </div>
+  <figcaption id="trailer-caption" class="trailer-bar">
+   <span><b>Project Trailer (2:00)</b> — Six task families across simulation and reality, Real2Sim calibration, and paired evaluation.</span>
+   <a class="text-link" href="assets/tower-trailer-v2.mp4?v=phys-3affil-202612" download="tower-trailer-v2.mp4">Download MP4 ↓</a>
+  </figcaption>
  </figure>
 </section>
 
