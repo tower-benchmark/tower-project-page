@@ -72,28 +72,28 @@ sup { font-size:.68em; line-height:0; }
 .outline a[aria-current="true"]::before { opacity:1; transform:scaleY(1); }
 
 /* Cohesive Left-Aligned Editorial Masthead (Title + Authors + Affiliations + Links + Big Logos together) */
-.hero { padding:20px 0 14px; text-align:left; }
+.hero { padding:24px 0 18px; text-align:left; }
 .hero-h1 { margin:0; display:flex; align-items:center; gap:20px; }
-.logo { width:196px; height:auto; flex:none; margin:0; }
-.hero-divider { width:1.5px; height:48px; background:var(--line); flex:none; border-radius:2px; }
+.logo { width:212px; height:auto; flex:none; margin:0; }
+.hero-divider { width:1.5px; height:54px; background:var(--line); flex:none; border-radius:2px; }
 .title-brand { color:var(--blue); font-weight:700; letter-spacing:-.02em; }
-.title-text { display:block; color:var(--ink); font-size:clamp(20px, 2.2vw, 24.5px); line-height:1.2; letter-spacing:-.022em; font-weight:600; margin:0; text-wrap:balance; }
+.title-text { display:block; color:var(--ink); font-size:clamp(21px, 2.38vw, 25.5px); line-height:1.2; letter-spacing:-.022em; font-weight:600; margin:0; text-wrap:balance; }
 
-.authors { margin:10px 0 6px; color:var(--ink); font-weight:450; font-size:15.5px; line-height:1.52; }
+.authors { margin:13px 0 7px; color:var(--ink); font-weight:450; font-size:16.4px; line-height:1.54; }
 .authors sup { color:var(--blue-strong); font-weight:600; margin-left:1px; }
 
-.affiliations { list-style:none; padding:0; margin:0; display:flex; flex-wrap:wrap; align-items:baseline; gap:3px 16px; font-size:13.8px; color:var(--muted); line-height:1.46; }
+.affiliations { list-style:none; padding:0; margin:0; display:flex; flex-wrap:wrap; align-items:baseline; gap:4px 15px; font-size:14.4px; color:var(--muted); line-height:1.48; }
 .affiliations .affil-full { flex-basis:100%; }
 .affiliations sup { margin-right:2px; color:var(--ink); font-weight:600; }
 .affiliations .meta-sep { color:#CBD5E1; user-select:none; }
-.affiliations .meta-note { font-size:13px; color:var(--muted); }
+.affiliations .meta-note { font-size:13.6px; color:var(--muted); }
 .affiliations .meta-note sup { color:var(--muted); font-weight:500; }
 
-.hero-footer-bar { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px 20px; margin-top:12px; }
+.hero-footer-bar { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px 18px; margin-top:16px; }
 
 /* Single-row crisp academic resource bar */
 .resource-bar { display:inline-flex; flex-wrap:wrap; align-items:center; gap:5px; padding:4px; background:var(--band); border:1px solid var(--line); border-radius:9px; }
-.btn { display:inline-flex; align-items:center; gap:5.5px; height:31px; padding:0 10.5px; border-radius:6px; border:1px solid var(--line); background:#fff; color:var(--ink); font-weight:500; font-size:12.5px; line-height:1; white-space:nowrap; transition:border-color .14s, color .14s, background .14s; }
+.btn { display:inline-flex; align-items:center; gap:6px; height:34px; padding:0 11px; border-radius:6px; border:1px solid var(--line); background:#fff; color:var(--ink); font-weight:500; font-size:13px; line-height:1; white-space:nowrap; transition:border-color .14s, color .14s, background .14s; }
 .btn svg { width:13.5px; height:13.5px; fill:none; stroke:currentColor; stroke-width:1.85; stroke-linecap:round; stroke-linejoin:round; flex:none; }
 .btn svg.fill-icon { fill:currentColor; stroke:none; }
 .btn:hover { border-color:#9CC4EE; color:var(--blue); text-decoration:none; }
@@ -103,15 +103,15 @@ sup { font-size:.68em; line-height:0; }
 .btn-soon:hover { border-color:#CBD5E1; color:var(--muted); }
 
 /* Prominent Institution Logos aligned cleanly on the right of the masthead bar */
-.institution-logos { display:flex; align-items:center; gap:26px; margin:0; }
-.institution-mark { height:48px; display:flex; align-items:center; justify-content:center; }
-.institution-mark img { display:block; object-fit:contain; width:auto; height:auto; max-height:48px; }
-.institution-mark.hkust-mark img { max-height:46px; }
-.institution-mark.muka-mark img { max-height:31px; }
+.institution-logos { display:flex; align-items:center; gap:28px; margin:0; }
+.institution-mark { height:54px; display:flex; align-items:center; justify-content:center; }
+.institution-mark img { display:block; object-fit:contain; width:auto; height:auto; max-height:54px; }
+.institution-mark.hkust-mark img { max-height:52px; }
+.institution-mark.muka-mark img { max-height:35px; }
 
 /* Trailer (full-width 980px cinema stage fitting above the fold on 820px+ screens) */
 .teaser { margin-top:2px; padding-bottom:30px; }
-.domain-tile { width:min(100%, max(640px, calc((100svh - 270px) * 16 / 9))); margin:0 auto; }
+.domain-tile { width:min(100%, max(640px, calc((100svh - 306px) * 16 / 9))); margin:0 auto; }
 .tile-media { position:relative; aspect-ratio:16/9; border-radius:12px; overflow:hidden; background:#151A1F; border:1px solid var(--line); box-shadow:0 10px 28px rgba(17,24,39,.07); }
 .tile-media video { width:100%; height:100%; object-fit:cover; }
 
