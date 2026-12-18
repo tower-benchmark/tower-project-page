@@ -43,7 +43,7 @@ const tasks = [
   plan: 'Per block: grasp → place; two blocks per layer',
   description: 'Each layer holds two side blocks in alternating orientation. The robot must preserve within-layer spacing and layer-to-layer orientation while rebuilding the tower; an early placement error changes the support for every later block.'},
  {id: 'task6', letter: 'C', name: 'Extract and Stack', level: 'Medium', ops: {2: [1, 1], 3: [2, 2]}, seconds: {2: 34.6, 3: 64.4},
-  plan: 'Per target: grasp → extract → place',
+  plan: 'Grasp & extract → place',
   description: 'A protruding center block exposes a limited grasping surface. The robot grasps its end, extracts it horizontally without destabilizing neighboring supports, and places it at the prescribed pose on top of the tower.'},
  {id: 'task5', letter: 'D', name: 'Lateral Insertion', level: 'Medium', ops: {2: [1, 1], 3: [2, 2]}, seconds: {2: 43.4, 3: 109.0},
   plan: 'Per block: grasp → insert',
@@ -52,7 +52,7 @@ const tasks = [
   plan: 'Each prescribed push is one step, layer by layer',
   description: 'Starting at the top of a full tower, the robot pushes designated blocks in a prescribed arm-specific order layer by layer. Each contact shifts the structure for later actions.'},
  {id: 'task7', letter: 'F', name: 'Tool-Assisted Extraction', level: 'Hard', ops: {2: [5, 3], 3: [10, 6]}, seconds: {2: 126.2, 3: 204.8},
-  plan: 'Per cycle: grasp tool → two pushes → place tool → two × (grasp → extract → place)',
+  plan: 'Grasp tool → 2 pushes → place tool; 2× (grasp → extract → place)',
   description: 'One arm grasps a dedicated red tool, pushes two designated side blocks into graspable configurations, and returns the tool. The other arm then extracts the exposed blocks and places them in the destination region.'}
 ];
 const taskByLetter = Object.fromEntries(tasks.map(t => [t.letter, t]));
@@ -65,20 +65,26 @@ const fmtTime = s => { const r = Math.round(s); return `${Math.floor(r / 60)}:${
 const setText = (id, text) => { const n = document.getElementById(id); if (n) n.textContent = text; };
 
 /* Hero trailer muted autoplay + 1-click sound toggle + off-screen pause */
-let trailerUserPaused = false;
+let trailerUserPaused = reduceMotion;
 let trailerAutoPausing = false;
 if (trailerVideo) {
  trailerVideo.muted = true;
  trailerVideo.defaultMuted = true;
- const tryTrailerPlay = () => { trailerVideo.play().catch(() => {}); };
- if (trailerVideo.readyState >= 1) tryTrailerPlay();
- else trailerVideo.addEventListener('loadedmetadata', tryTrailerPlay, {once: true});
+ if (reduceMotion) {
+  trailerVideo.autoplay = false;
+  trailerVideo.pause();
+ } else {
+  const tryTrailerPlay = () => { trailerVideo.play().catch(() => {}); };
+  if (trailerVideo.readyState >= 1) tryTrailerPlay();
+  else trailerVideo.addEventListener('loadedmetadata', tryTrailerPlay, {once: true});
+ }
  if (unmuteBtn) {
   const syncMuteUi = () => {
    const soundOn = !trailerVideo.muted && trailerVideo.volume > 0;
    unmuteBtn.setAttribute('aria-pressed', String(soundOn));
    unmuteBtn.setAttribute('aria-label', soundOn ? 'Mute trailer audio' : 'Unmute trailer audio');
-   unmuteBtn.textContent = soundOn ? '🔊 Sound on' : '🔇 Unmute';
+   const lbl = unmuteBtn.querySelector('span');
+   if (lbl) lbl.textContent = soundOn ? 'Sound on' : 'Unmute';
   };
   unmuteBtn.addEventListener('click', () => {
    trailerVideo.muted = !trailerVideo.muted;
@@ -88,9 +94,10 @@ if (trailerVideo) {
   trailerVideo.addEventListener('volumechange', syncMuteUi);
  }
  trailerVideo.addEventListener('pause', () => {
-  if (!trailerAutoPausing && !trailerVideo.ended) trailerUserPaused = true;
+  if (trailerAutoPausing) { trailerAutoPausing = false; return; }
+  if (!trailerVideo.ended) trailerUserPaused = true;
  });
- trailerVideo.addEventListener('play', () => { trailerUserPaused = false; });
+ trailerVideo.addEventListener('play', () => { trailerUserPaused = false; trailerAutoPausing = false; });
 }
 if (trailerVideo && 'IntersectionObserver' in window) {
  new IntersectionObserver(entries => {
@@ -98,8 +105,7 @@ if (trailerVideo && 'IntersectionObserver' in window) {
    if (!e.isIntersecting && !trailerVideo.paused) {
     trailerAutoPausing = true;
     trailerVideo.pause();
-    trailerAutoPausing = false;
-   } else if (e.isIntersecting && trailerVideo.paused && !trailerUserPaused) {
+   } else if (e.isIntersecting && trailerVideo.paused && !trailerUserPaused && !reduceMotion) {
     trailerVideo.play().catch(() => {});
    }
   }
@@ -110,7 +116,8 @@ if (trailerVideo && 'IntersectionObserver' in window) {
 let taskVideoActivated = false;
 let taskAutoPausing = false;
 let taskSwitchingSrc = false;
-let taskUserPaused = false;
+let taskUserPaused = reduceMotion;
+let taskManualLock = reduceMotion;
 let taskInView = false;
 const prefetchedVideos = new Set();
 
@@ -145,11 +152,12 @@ if (player) {
  player.defaultMuted = true;
  player.loop = false;
  player.addEventListener('pause', () => {
-  if (player.currentTime > 0.05 && !taskAutoPausing && !taskSwitchingSrc && !player.ended && document.visibilityState !== 'hidden') {
+  if (taskAutoPausing) { taskAutoPausing = false; return; }
+  if (player.currentTime > 0.05 && !taskSwitchingSrc && !player.ended && document.visibilityState !== 'hidden') {
    taskUserPaused = true;
   }
  });
- player.addEventListener('play', () => { taskUserPaused = false; });
+ player.addEventListener('play', () => { taskUserPaused = false; taskAutoPausing = false; });
  player.addEventListener('timeupdate', () => {
   if (!player.duration || !isFinite(player.duration)) return;
   const ratio = player.currentTime / player.duration;
@@ -158,6 +166,7 @@ if (player) {
  });
  player.addEventListener('ended', () => {
   setTaskCardProgress(100);
+  if (taskManualLock) return;
   task = (task + 1) % tasks.length;
   taskUserPaused = false;
   updateTask(true);
@@ -231,7 +240,7 @@ function updateTask(shouldPlay = false) {
  });
  document.querySelectorAll('[data-layer]').forEach(b => b.setAttribute('aria-pressed', String(Number(b.dataset.layer) === layer)));
 }
-document.querySelectorAll('[data-task]').forEach(b => b.addEventListener('click', () => { task = Number(b.dataset.task); updateTask(true); }));
+document.querySelectorAll('[data-task]').forEach(b => b.addEventListener('click', () => { task = Number(b.dataset.task); taskManualLock = true; updateTask(true); }));
 document.querySelectorAll('[data-layer]').forEach(b => b.addEventListener('click', () => { layer = Number(b.dataset.layer); updateTask(true); }));
 
 document.querySelectorAll('[data-media]').forEach(b => b.addEventListener('click', () => {
@@ -246,12 +255,12 @@ if (tasksSection && player) {
  const onTasksVisibility = visible => {
   taskInView = visible;
   if (visible) {
+   if (reduceMotion) return;
    if (!taskVideoActivated) activateAndPlayTaskVideo(true);
    else if (player.paused && !taskUserPaused) safePlayTaskVideo();
   } else if (taskVideoActivated && !player.paused) {
    taskAutoPausing = true;
    player.pause();
-   taskAutoPausing = false;
   }
  };
  if ('IntersectionObserver' in window) {
@@ -391,11 +400,20 @@ function stackIconHtml(n) {
  return `<span class="tw-stack-icon" aria-hidden="true">${'<i></i>'.repeat(count)}</span>`;
 }
 
+const METRIC_ACTIVE_COPY = {
+ LHPR: '<b>LHPR ↑</b> — Percentage of planned operations completed (revealing partial progress under zero TSR); level scores average all 6 tasks equally.',
+ TSR:  '<b>TSR ↑</b> — Percentage of episodes completing every required operation with a stable final tower (10 trials/setting; 1 trial = 10 pt).',
+ ODR:  '<b>ODR ↓</b> — Non-target block disturbances (>10 mm) per counted step (pooled counts before division; lower is cleaner; can exceed 1.0).',
+ GSR:  '<b>GSR ↑</b> — Success rate of planned G operations (grasp, tool grasp, or prescribed push depending on task).',
+ PSR:  '<b>PSR ↑</b> — Success rate of planned P operations (place, insert, extract, or tool return depending on task).',
+ OPS:  '<b>Ops</b> — Mean successful scored operations per episode; level totals sum the six task means (out of 30 at 2L and 51 at 3L).'
+};
+
 const levelSegEl = document.getElementById('level-seg');
 if (levelSegEl) {
  levelSegEl.innerHTML = [
-  `<button type="button" class="is-on" data-lvl="all" aria-pressed="true">All Levels (${LEVELS.length})</button>`,
-  ...LEVELS.map(L => `<button type="button" data-lvl="${L}" aria-pressed="false">${stackIconHtml(L)}${L} Layers</button>`)
+  `<button type="button" class="is-on" data-lvl="all" aria-pressed="true">Both</button>`,
+  ...LEVELS.map(L => `<button type="button" data-lvl="${L}" aria-pressed="false">${stackIconHtml(L)}${L}L</button>`)
  ].join('');
  levelSegEl.querySelectorAll('button').forEach(btn => {
   btn.addEventListener('click', () => {
@@ -423,6 +441,10 @@ function syncLeaderboardControls() {
   b.classList.toggle('is-on', on);
   b.setAttribute('aria-pressed', String(on));
  });
+ const activeDef = document.getElementById('metric-active-def');
+ if (activeDef) activeDef.innerHTML = METRIC_ACTIVE_COPY[lb.met] || METRIC_ACTIVE_COPY.LHPR;
+ const live = document.getElementById('explorer-live');
+ if (live) live.textContent = `Showing ${lb.levelFilter === 'all' ? 'both 2L and 3L' : lb.levelFilter + 'L'} ranked by ${lb.dom.toUpperCase()} ${lb.met}.`;
 }
 
 $$('#dom-seg button').forEach(btn => btn.addEventListener('click', () => {
@@ -432,6 +454,9 @@ $$('#dom-seg button').forEach(btn => btn.addEventListener('click', () => {
 }));
 $$('#met-seg button').forEach(btn => btn.addEventListener('click', () => {
  lb.met = btn.dataset.met;
+ if (lb.met === 'ODR') {
+  for (const L of LEVELS) if (lb.sortByLevel[L] === 'odr') lb.sortByLevel[L] = 'overall';
+ }
  syncLeaderboardControls();
  renderExplorer();
 }));
@@ -483,7 +508,7 @@ function fmtLbTask(met, row) {
 function renderLevelReportCard(L) {
  const m = lb.met, d = lb.dom, other = d === 'real' ? 'sim' : 'real';
  const dUp = d.toUpperCase(), oUp = other.toUpperCase();
- const sortCol = lb.sortByLevel[L] || 'overall';
+ const sortCol = (m === 'ODR' && lb.sortByLevel[L] === 'odr') ? 'overall' : (lb.sortByLevel[L] || 'overall');
 
  const plannedByTask = {};
  let totalPlanned = 0;
@@ -542,12 +567,12 @@ function renderLevelReportCard(L) {
   const on = sortCol === key;
   const isFocus = lb.focusTask === key;
   const asc = (key === 'odr') || (m === 'ODR');
-  const ariaSort = on ? (asc ? 'ascending' : 'descending') : 'none';
+  const ariaSortAttr = on ? `aria-sort="${asc ? 'ascending' : 'descending'}"` : '';
   const arr = on ? `<span class="tw-arrow" aria-hidden="true">${asc ? '↑' : '↓'}</span>` : '';
-  return `<th scope="col" aria-sort="${ariaSort}" tabindex="0" role="columnheader" class="is-sort ${extraCls} ${on ? 'is-active' : ''} ${isFocus ? 'is-focus-col' : ''}" data-lvl-sort="${L}:${key}">${label}${arr}</th>`;
+  return `<th scope="col" ${ariaSortAttr} tabindex="0" role="columnheader" class="is-sort ${extraCls} ${on ? 'is-active' : ''} ${isFocus ? 'is-focus-col' : ''}" data-lvl-sort="${L}:${key}">${label}${arr}</th>`;
  };
 
- return `<section class="tw-level-card" aria-label="${L}-Layer Benchmark Report">
+ return `<section class="tw-level-card" data-level-card="${L}" aria-label="${L}-Layer Benchmark Report">
   <div class="tw-level-head">
    <div class="tw-level-id">
     <span class="tw-level-badge">${stackIconHtml(L)}${L}L</span>
@@ -557,7 +582,7 @@ function renderLevelReportCard(L) {
     <span>${L}L Mean ${mLabel}: <b>REAL ${fmtLbOverall(m, meanReal, totalPlanned)}</b> · <b>SIM ${fmtLbOverall(m, meanSim, totalPlanned)}</b></span>
    </div>
   </div>
-  <div class="tw-table-scroll">
+  <div class="tw-table-scroll" data-scroll-lvl="${L}">
    <table class="tw-table">
     <thead>
      <tr class="tw-tier-row">
@@ -566,61 +591,55 @@ function renderLevelReportCard(L) {
       <th colspan="2" class="tw-group-sep"><span class="tw-tier-line">Easy</span></th>
       <th colspan="2" class="tw-group-sep"><span class="tw-tier-line">Medium</span></th>
       <th colspan="2" class="tw-group-sep"><span class="tw-tier-line">Hard</span></th>
-      ${m !== 'ODR' ? '<th class="tw-group-sep">Safety</th>' : ''}
+      ${m !== 'ODR' ? '<th class="tw-group-sep">Disturbance</th>' : ''}
      </tr>
      <tr class="tw-col-row">
       <th scope="col" class="is-center">#</th>
       <th scope="col" class="is-left">Policy</th>
       ${thSort('overall', `${dUp} / ${oUp}`, 'is-left')}
       ${LETTERS.map((t, idx) => thSort(t, `${t}<span class="tw-ops-hint">(${plannedByTask[t]})</span>`, idx % 2 === 0 ? 'tw-group-sep' : '')).join('')}
-      ${m !== 'ODR' ? thSort('odr', 'ODR ↓', 'tw-group-sep tw-odr-td') : ''}
+      ${m !== 'ODR' ? thSort('odr', 'ODR', 'tw-group-sep tw-odr-td') : ''}
      </tr>
     </thead>
     <tbody>
      ${entries.map(e => {
       const p = e.pol;
       const winOv = Math.abs(e.overall - best.overall) < 1e-6;
-      const maxOdrScale = L >= 3 ? 1.5 : 1.0;
-      const realPct = m === 'ODR' ? Math.max(0, Math.min(100, (1 - e.realOv / maxOdrScale) * 100))
-                    : m === 'OPS' ? Math.max(0, (e.realOv / totalPlanned) * 100)
-                    : Math.max(0, e.realOv);
-      const simPct  = m === 'ODR' ? Math.max(0, Math.min(100, (1 - e.simOv / maxOdrScale) * 100))
-                    : m === 'OPS' ? Math.max(0, (e.simOv / totalPlanned) * 100)
-                    : Math.max(0, e.simOv);
+      const realPct = m === 'OPS' ? Math.max(0, (e.realOv / totalPlanned) * 100) : Math.max(0, e.realOv);
+      const simPct  = m === 'OPS' ? Math.max(0, (e.simOv / totalPlanned) * 100) : Math.max(0, e.simOv);
+      const showBars = m !== 'ODR';
 
       const taskCells = LETTERS.map((t, idx) => {
        const r = e.taskMap[t], ro = e.otherMap[t];
        const v = e[t];
        const win = Math.abs(v - best[t]) < 1e-6;
-       const pct = m === 'ODR' ? Math.max(0, Math.min(100, (1 - r.ODR / 5.0) * 100))
-                 : m === 'OPS' ? Math.max(0, (r.C / r.planned) * 100)
-                 : Math.max(0, r[m]);
+       const pct = m === 'OPS' ? Math.max(0, (r.C / r.planned) * 100) : Math.max(0, r[m]);
        const tip = `${p.name} · Task ${t} (${taskByLetter[t].name}, ${L}L) — ${dUp}: ${fmtLbTask(m, r)} | ${oUp}: ${fmtLbTask(m, ro)} | Ops: ${r.C.toFixed(1)}/${r.planned}`;
-       return `<td class="tw-task-td ${idx % 2 === 0 ? 'tw-group-sep' : ''} ${win ? 'is-best' : ''} ${lb.focusTask === t ? 'tw-focus-td' : ''}" title="${tip}">
+       return `<td class="tw-task-td ${idx % 2 === 0 ? 'tw-group-sep' : ''} ${win ? 'is-best' : ''} ${lb.focusTask === t ? 'tw-focus-td' : ''}" data-task-col="${t}" title="${tip}">
         <div class="tw-val">${win ? '<i class="tw-dot"></i>' : ''}${fmtLbTask(m, r)}</div>
-        <div class="tw-micro-track"><div class="tw-micro-fill" style="width:${pct.toFixed(1)}%"></div></div>
+        ${showBars ? `<div class="tw-micro-track"><div class="tw-micro-fill" style="width:${pct.toFixed(1)}%"></div></div>` : ''}
        </td>`;
       }).join('');
 
       const winOdr = m !== 'ODR' && Math.abs(e.odr - best.odr) < 1e-6;
+      const barFirst = d === 'real'
+       ? `<div class="tw-bar-bg" title="REAL: ${fmtLbOverall(m, e.realOv, totalPlanned)}"><div class="tw-bar-real" style="width:${realPct.toFixed(1)}%"></div></div><div class="tw-bar-bg" title="SIM: ${fmtLbOverall(m, e.simOv, totalPlanned)}"><div class="tw-bar-sim" style="width:${simPct.toFixed(1)}%"></div></div>`
+       : `<div class="tw-bar-bg" title="SIM: ${fmtLbOverall(m, e.simOv, totalPlanned)}"><div class="tw-bar-sim" style="width:${simPct.toFixed(1)}%"></div></div><div class="tw-bar-bg" title="REAL: ${fmtLbOverall(m, e.realOv, totalPlanned)}"><div class="tw-bar-real" style="width:${realPct.toFixed(1)}%"></div></div>`;
       return `<tr class="tw-row ${e.rank === 1 ? 'is-top' : ''}">
        <td class="tw-rank-td"><span class="tw-rank-box">0${e.rank}</span></td>
-       <td class="tw-pol-td">
+       <th scope="row" class="tw-pol-td">
         <div class="tw-pol-line">
          <span class="tw-glyph" data-shape="${p.shape}" style="background:${p.color};--g-col:${p.color}"></span>
          <span class="tw-pol-name">${e.meta.html}</span>
         </div>
         <div class="tw-pol-sub">${e.meta.sub}</div>
-       </td>
+       </th>
        <td class="tw-ov-td">
         <div class="tw-ov-nums">
          <span class="tw-ov-pri ${winOv ? 'is-best' : ''}">${winOv ? '<i class="tw-dot"></i>' : ''}${fmtLbOverall(m, e.overall, totalPlanned)}</span>
          <span class="tw-ov-sec">${oUp} ${fmtLbOverall(m, e.secondary, totalPlanned)}</span>
         </div>
-        <div class="tw-dual-bars">
-         <div class="tw-bar-bg" title="REAL: ${fmtLbOverall(m, e.realOv, totalPlanned)}"><div class="tw-bar-real" style="width:${realPct.toFixed(1)}%"></div></div>
-         <div class="tw-bar-bg" title="SIM: ${fmtLbOverall(m, e.simOv, totalPlanned)}"><div class="tw-bar-sim" style="width:${simPct.toFixed(1)}%"></div></div>
-        </div>
+        ${showBars ? `<div class="tw-dual-bars">${barFirst}</div>` : ''}
        </td>
        ${taskCells}
        ${m !== 'ODR' ? `<td class="tw-odr-td tw-group-sep ${winOdr ? 'is-best' : ''}"><span class="tw-val">${winOdr ? '<i class="tw-dot"></i>' : ''}${e.odr.toFixed(3)}</span></td>` : ''}
@@ -632,21 +651,38 @@ function renderLevelReportCard(L) {
  </section>`;
 }
 
-function renderExplorer() {
+function renderExplorer(opts = {}) {
+ const prevScroll = {};
+ explorerEl.querySelectorAll('[data-scroll-lvl]').forEach(el => { prevScroll[el.dataset.scrollLvl] = el.scrollLeft; });
+ const prevSortKey = document.activeElement && document.activeElement.dataset && document.activeElement.dataset.lvlSort;
  const shownLevels = lb.levelFilter === 'all' ? LEVELS : [Number(lb.levelFilter)];
  explorerEl.innerHTML = shownLevels.map(L => renderLevelReportCard(L)).join('');
+ explorerEl.querySelectorAll('[data-scroll-lvl]').forEach(el => {
+  if (opts.scrollToFocus && lb.focusTask) {
+   const targetCell = el.querySelector(`[data-task-col="${lb.focusTask}"]`);
+   if (targetCell) el.scrollLeft = Math.max(0, targetCell.offsetLeft - 148);
+  } else if (prevScroll[el.dataset.scrollLvl]) {
+   el.scrollLeft = prevScroll[el.dataset.scrollLvl];
+  }
+ });
  explorerEl.querySelectorAll('[data-lvl-sort]').forEach(th => {
   const trigger = () => {
    const [lvl, col] = th.dataset.lvlSort.split(':');
    lb.sortByLevel[Number(lvl)] = col;
    lb.focusTask = LETTERS.includes(col) ? col : null;
-   renderExplorer();
+   syncLeaderboardControls();
+   renderExplorer({restoreFocus: th.dataset.lvlSort});
   };
   th.addEventListener('click', trigger);
   th.addEventListener('keydown', e => {
    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); trigger(); }
   });
  });
+ const focusKey = opts.restoreFocus || prevSortKey;
+ if (focusKey) {
+  const nextTh = explorerEl.querySelector(`[data-lvl-sort="${focusKey}"]`);
+  if (nextTh) nextTh.focus({preventScroll: true});
+ }
 }
 
 function focusChart(node) {
@@ -659,7 +695,7 @@ if (compareBtn) compareBtn.addEventListener('click', () => {
  lb.focusTask = letter;
  lb.sortByLevel[layer] = letter;
  syncLeaderboardControls();
- renderExplorer();
+ renderExplorer({scrollToFocus: true});
  focusChart(explorerEl);
 });
 $$('[data-show]').forEach(b => b.addEventListener('click', () => {
@@ -671,16 +707,24 @@ $$('[data-show]').forEach(b => b.addEventListener('click', () => {
   lb.focusTask = 'D';
   lb.sortByLevel[3] = 'D';
   syncLeaderboardControls();
-  renderExplorer();
+  renderExplorer({scrollToFocus: true});
   focusChart(explorerEl);
  } else if (what === 'height') {
   lb.levelFilter = 'all';
   lb.met = 'LHPR';
   lb.focusTask = null;
+  for (const L of LEVELS) lb.sortByLevel[L] = 'overall';
   syncLeaderboardControls();
   renderExplorer();
   focusChart(explorerEl);
  } else if (what === 'correspondence') {
+  if (paperView && !paperView.hidden) {
+   setPressed('[data-view]', 'data-view', 'interactive');
+   paperView.hidden = true;
+   scatterEl.hidden = false;
+   $('#correspondence .corr-main .controls').hidden = false;
+   document.getElementById('scatter-summary').hidden = false;
+  }
   focusChart(scatterEl);
   scatterEl.focus({preventScroll: true});
  }
@@ -688,7 +732,7 @@ $$('[data-show]').forEach(b => b.addEventListener('click', () => {
 
 /* ------------------------------------------------------------------ SIM-REAL scatter */
 
-const sc = {visible: new Set(POLICIES.map(p => p.id)), layer: 'all', active: null, points: []};
+const sc = {visible: new Set(POLICIES.map(p => p.id)), layer: 'all', scale: 'ops', active: null, points: []};
 for (const p of POLICIES) for (const layers of LEVELS) for (const letter of LETTERS) {
  const s = get(p.id, letter, layers, 'sim'), r = get(p.id, letter, layers, 'real');
  sc.points.push({policy: p, letter, layers, sim: s.C, real: r.C, planned: s.planned, lhprSim: s.LHPR, lhprReal: r.LHPR});
@@ -707,39 +751,48 @@ for (const p of POLICIES) {
  });
 }
 $$('[data-sc-layer]').forEach(b => b.addEventListener('click', () => { sc.layer = b.dataset.scLayer; sc.active = null; renderScatter(); }));
+$$('[data-sc-scale]').forEach(b => b.addEventListener('click', () => { sc.scale = b.dataset.scScale; sc.active = null; renderScatter(); }));
 
 function renderScatter() {
  $$('[data-policy-chip]').forEach(b => b.setAttribute('aria-pressed', String(sc.visible.has(b.dataset.policyChip))));
  setPressed('[data-sc-layer]', 'data-sc-layer', sc.layer);
+ setPressed('[data-sc-scale]', 'data-sc-scale', sc.scale);
  $$('#policy-stats tr[data-policy]').forEach(tr => tr.classList.toggle('is-dim', !sc.visible.has(tr.dataset.policy)));
 
+ const isPct = sc.scale === 'lhpr';
+ const maxV = isPct ? 100 : 12;
+ const stepV = isPct ? 20 : 2;
  const S = Math.max(280, Math.min(scatterEl.clientWidth || 520, 560));
  const ml = 50, mr = 14, mt = 24, mb = 48, pw = S - ml - mr, ph = S - mt - mb;
- const X = v => ml + (v / 12) * pw, Y = v => mt + ph - (v / 12) * ph;
+ const X = v => ml + (v / maxV) * pw, Y = v => mt + ph - (v / maxV) * ph;
  scatterEl.textContent = '';
  const shown = sc.points.filter(isShown);
  const svgEl = sv('svg', {width: S, height: S, viewBox: `0 0 ${S} ${S}`, role: 'img',
-  'aria-label': `Scatter plot of mean successful operations per episode, SIM on the horizontal axis and REAL on the vertical axis, ${shown.length} of 48 settings shown.`}, scatterEl);
- for (let v = 0; v <= 12; v += 2) {
+  'aria-label': `Scatter plot of ${isPct ? 'normalized LHPR progress' : 'mean successful operations per episode'}, SIM on the horizontal axis and REAL on the vertical axis, ${shown.length} of 48 settings shown.`}, scatterEl);
+ for (let v = 0; v <= maxV; v += stepV) {
   sv('line', {x1: X(v), x2: X(v), y1: mt, y2: mt + ph, stroke: '#E5E9ED'}, svgEl);
   sv('line', {x1: ml, x2: ml + pw, y1: Y(v), y2: Y(v), stroke: '#E5E9ED'}, svgEl);
-  sv('text', {class: 'tick', x: X(v), y: mt + ph + 18, 'text-anchor': 'middle'}, svgEl, String(v));
-  sv('text', {class: 'tick', x: ml - 10, y: Y(v) + 4, 'text-anchor': 'end'}, svgEl, String(v));
+  const lbl = isPct ? `${v}%` : String(v);
+  sv('text', {class: 'tick', x: X(v), y: mt + ph + 18, 'text-anchor': 'middle'}, svgEl, lbl);
+  sv('text', {class: 'tick', x: ml - 10, y: Y(v) + 4, 'text-anchor': 'end'}, svgEl, lbl);
  }
- sv('line', {x1: X(0), y1: Y(0), x2: X(12), y2: Y(12), stroke: '#8E99A3', 'stroke-width': 1.2, 'stroke-dasharray': '4 3'}, svgEl);
- sv('text', {x: X(12), y: mt - 8, 'text-anchor': 'end', 'font-size': 11.5}, svgEl, 'dashed line: SIM = REAL');
- sv('text', {x: ml + pw / 2, y: S - 8, 'text-anchor': 'middle', class: 'ink', 'font-weight': 600}, svgEl, 'SIM · successful operations per episode');
- sv('text', {x: 14, y: mt + ph / 2, 'text-anchor': 'middle', class: 'ink', 'font-weight': 600, transform: `rotate(-90 14 ${mt + ph / 2})`}, svgEl, 'REAL · successful operations per episode');
+ sv('line', {x1: X(0), y1: Y(0), x2: X(maxV), y2: Y(maxV), stroke: '#8E99A3', 'stroke-width': 1.2, 'stroke-dasharray': '4 3'}, svgEl);
+ sv('text', {x: X(maxV), y: mt - 8, 'text-anchor': 'end', 'font-size': 11.5}, svgEl, 'dashed line: SIM = REAL');
+ sv('text', {x: ml + pw / 2, y: S - 8, 'text-anchor': 'middle', class: 'ink', 'font-weight': 600}, svgEl, isPct ? 'SIM · normalized progress (LHPR %)' : 'SIM · successful operations per episode');
+ sv('text', {x: 14, y: mt + ph / 2, 'text-anchor': 'middle', class: 'ink', 'font-weight': 600, transform: `rotate(-90 14 ${mt + ph / 2})`}, svgEl, isPct ? 'REAL · normalized progress (LHPR %)' : 'REAL · successful operations per episode');
 
  const dim = sv('g', {opacity: 0.16}, svgEl), live = sv('g', {}, svgEl);
  for (const pt of sc.points) {
-  pt.x = X(pt.sim); pt.y = Y(pt.real); pt.shown = isShown(pt);
+  const vx = isPct ? pt.lhprSim : pt.sim;
+  const vy = isPct ? pt.lhprReal : pt.real;
+  pt.x = X(vx); pt.y = Y(vy); pt.shown = isShown(pt);
   if (!pt.shown) shapeAt(dim, pt.policy.shape, pt.x, pt.y, 10, {fill: pt.policy.color});
  }
  for (const pt of sc.points.filter(p => p.shown)) {
-  shapeAt(live, pt.policy.shape, pt.x, pt.y, 11, {fill: pt.policy.color, stroke: '#fff', 'stroke-width': 1.4});
+  const strokeCol = pt.policy.id === 'pi05' ? '#0E7490' : '#fff';
+  shapeAt(live, pt.policy.shape, pt.x, pt.y, 11, {fill: pt.policy.color, stroke: strokeCol, 'stroke-width': 1.4});
  }
- sc.ring = sv('circle', {r: 11, fill: 'none', stroke: '#0866D9', 'stroke-width': 2, opacity: 0}, svgEl);
+ sc.ring = sv('circle', {r: 11, fill: 'none', stroke: '#1870D8', 'stroke-width': 2, opacity: 0}, svgEl);
 
  const names = POLICIES.filter(p => sc.visible.has(p.id)).map(p => p.name);
  document.getElementById('scatter-summary').textContent =
@@ -753,7 +806,8 @@ function showScatterTip(i) {
  const pt = sc.points[i]; if (!pt) return;
  sc.active = i;
  sc.ring.setAttribute('cx', pt.x); sc.ring.setAttribute('cy', pt.y); sc.ring.setAttribute('opacity', 1);
- const matches = sc.points.filter(q => q.shown && Math.abs(q.sim - pt.sim) < 1e-6 && Math.abs(q.real - pt.real) < 1e-6);
+ const isPct = sc.scale === 'lhpr';
+ const matches = sc.points.filter(q => q.shown && Math.abs((isPct ? q.lhprSim : q.sim) - (isPct ? pt.lhprSim : pt.sim)) < 1e-6 && Math.abs((isPct ? q.lhprReal : q.real) - (isPct ? pt.lhprReal : pt.real)) < 1e-6);
  const list = matches.length ? matches : [pt];
  const tip = tooltipFor(scatterEl);
  tip.textContent = '';
@@ -865,16 +919,17 @@ function renderScatterTable() {
      </thead>
      <tbody>
       ${entries.map((e, idx) => {
-       const rank = idx + 1;
+       const rank = (idx > 0 && Math.abs(e.realSum - entries[idx - 1].realSum) < 1e-6) ? entries[idx - 1]._rank : idx + 1;
+       e._rank = rank;
        const winTot = entries.length > 1 && Math.abs(e.realSum - bestReal) < 1e-6;
        return `<tr class="tw-row ${rank === 1 ? 'is-top' : ''}">
         <td class="tw-rank-td"><span class="tw-rank-box">0${rank}</span></td>
-        <td class="tw-pol-td">
+        <th scope="row" class="tw-pol-td">
          <div class="tw-pol-line">
           <span class="tw-glyph" data-shape="${e.pol.shape}" style="background:${e.pol.color};--g-col:${e.pol.color}"></span>
           <span class="tw-pol-name">${e.meta.html}</span>
          </div>
-        </td>
+        </th>
         <td class="tw-ov-td">
          <span class="tw-ov-pri ${winTot ? 'is-best' : ''}">${winTot ? '<i class="tw-dot"></i>' : ''}${e.realSum.toFixed(1)}/${totalPlanned}</span>
          <span class="tw-ov-sec"> (SIM ${e.simSum.toFixed(1)})</span>

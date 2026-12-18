@@ -11,12 +11,12 @@
 <meta property="og:description" content="Six Jenga-based task families, twelve configurations, a Real2Sim simulator, and 960 evaluation episodes across 48 paired settings.">
 <meta property="og:image" content="https://tower-benchmark.com/assets/og-image.jpg?v=teaser-202612">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="icon" href="assets/favicon.png" type="image/png">
-<link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+<link rel="icon" href="assets/favicon.png?v=robotic-202612" type="image/png">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png?v=robotic-202612">
 <link rel="preload" as="font" href="assets/fonts/ibm-plex-sans-var.woff2" type="font/woff2" crossorigin>
 <link rel="preload" as="font" href="assets/fonts/jetbrains-mono-var.woff2" type="font/woff2" crossorigin>
 <link rel="preload" as="image" href="assets/tower-logo.png" fetchpriority="high">
-<link rel="stylesheet" href="style.css?v=no-orphans-202612">
+<link rel="stylesheet" href="style.css?v=astra-review-202612">
 </head>
 <body>
 <a class="skip" href="#abstract">Skip to content</a>
@@ -40,7 +40,7 @@
 
 <main>
 <section class="hero wrap" id="top">
- <h1>
+ <h1 class="hero-h1">
   <img class="logo" src="assets/tower-logo.png" alt="TOWER" width="1000" height="285">
   <span class="sr-only">: </span>
   <span class="title-text">A Physically Grounded Benchmark for <span style="white-space:nowrap">Contact&#8209;Rich,</span> <span style="white-space:nowrap">Long&#8209;Horizon</span> Bimanual Manipulation</span>
@@ -72,7 +72,7 @@
  <figure class="domain-tile">
   <div class="tile-media wide">
    <video id="trailer-video" autoplay muted loop controls playsinline preload="metadata" poster="assets/tower-trailer-v2-poster.jpg?v=autoplay-202612" aria-label="TOWER two-minute project trailer with music" aria-describedby="trailer-caption"><source src="assets/tower-trailer-v2.mp4?v=phys-3affil-202612" type="video/mp4">Your browser does not support embedded video. <a href="assets/tower-trailer-v2.mp4?v=phys-3affil-202612">Watch the TOWER trailer</a>.</video>
-   <button type="button" class="unmute-pill" id="trailer-unmute" aria-pressed="false" aria-label="Unmute trailer audio">🔇 Unmute</button>
+   <button type="button" class="unmute-pill" id="trailer-unmute" aria-pressed="false" aria-label="Unmute trailer audio"><svg class="vol-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5 6 9H2v6h4l5 4V5z"/><path class="vol-off" d="m22 9-6 6M16 9l6 6"/><path class="vol-on" d="M15.5 8.5a5 5 0 0 1 0 7M19 5a9.5 9.5 0 0 1 0 14"/></svg><span>Unmute</span></button>
   </div>
   <figcaption id="trailer-caption" class="trailer-bar">
    <span><b>Project Trailer (2:00)</b> — Six task families across simulation and reality, Real2Sim calibration, and paired evaluation.</span>
@@ -96,17 +96,19 @@
  <div class="article-main">
 <section class="section" id="abstract">
  <h2 class="sec-title">Abstract</h2>
- <p class="abstract">Complex robotic manipulation requires interpreting visual scenes and reasoning over physical interactions whose consequences compound across steps, yet existing benchmarks largely focus on short-horizon skills where actions remain weakly coupled. We introduce <b class="hl">TOWER</b>, a physically grounded benchmark for contact-rich, long-horizon bimanual manipulation, in which actions alter object contacts, structural stability, and the feasibility of subsequent interactions. Built on repeatable Jenga structures, TOWER defines six configurable task families spanning <b class="hl">bimanual coordination and tool use</b> across twelve two- and three-layer configurations, with 6,000 teleoperated real and 6,000 scripted simulated demonstrations. A measurement-grounded <b class="hl">Real2Sim</b> pipeline calibrates scene geometry, camera views, robot dynamics, and contact friction to construct aligned simulated counterparts for scalable evaluation. Evaluating four policy architectures across 48 paired real–sim settings (960 human-scored rollouts), our <b class="hl">progress and disturbance metrics</b> uncover substantial partial completion (11.9%–77.5%) hidden by zero binary task success, lower progress in five of six tasks at greater height, and <b class="hl">strong real–sim correspondence</b> (Pearson <i>r</i>&nbsp;=&nbsp;0.880, normalized MMRV 0.1217). TOWER provides a unified, reproducible testbed for studying how policies respond to interaction-induced structural change and supports systematic policy evaluation across reality and simulation.</p>
+ <p class="abstract">Complex robotic manipulation requires interpreting visual scenes and reasoning over physical interactions whose consequences compound across steps, yet existing benchmarks largely emphasize tasks where prior contacts rarely alter future structural stability. We introduce <b class="hl">TOWER</b>, a physically grounded benchmark for contact-rich, long-horizon bimanual manipulation built on repeatable Jenga structures. TOWER defines six configurable task families spanning <b class="hl">bimanual coordination and tool use</b> across twelve two- and three-layer configurations, paired with 6,000 teleoperated real and 6,000 scripted simulated demonstrations and a measurement-grounded <b class="hl">Real2Sim</b> pipeline calibrating scene geometry, cameras, robot dynamics, and contact friction.</p>
+ <p class="abstract abstract-p2">Evaluating four policy architectures separately in reality and simulation across 48 paired settings (960 human-scored rollouts), our <b class="hl">progress and disturbance metrics</b> uncover substantial partial completion (11.9%–77.5%) hidden by zero binary task success, lower progress in five of six tasks at greater height, and <b class="hl">strong real–sim progress correspondence</b> (Pearson <i>r</i>&nbsp;=&nbsp;0.880 on completed operations; <i>r</i>&nbsp;=&nbsp;0.668 on normalized progress; normalized MMRV&nbsp;0.1217). TOWER provides a unified, reproducible testbed for studying how policies handle interaction-induced structural change across reality and simulation.</p>
  <dl class="stats" aria-label="Benchmark scale reported in the paper">
   <div><dt>Task families</dt><dd>6</dd></div>
   <div><dt>Configurations</dt><dd>12</dd></div>
-  <div><dt>Demonstrations</dt><dd>12,000</dd></div>
+  <div><dt>Paper demos</dt><dd>12,000</dd></div>
   <div><dt>Demo hours</dt><dd>455.7 h</dd></div>
   <div><dt>Eval episodes</dt><dd>960</dd></div>
  </dl>
+ <p class="stats-note"><b>Paper cohort vs. public release:</b> Paper baselines use 6,000 teleoperated REAL + 6,000 scripted SIM demos; the public release provides <a href="https://huggingface.co/datasets/tower-benchmark/TOWER-SimData">600 curated SIM HDF5 demos</a> and <a href="https://huggingface.co/datasets/tower-benchmark/TOWER-Assets">600 fixed USD eval scenes</a> (50 per configuration).</p>
  <figure class="paper-figure bleed">
-  <a href="assets/tower-teaser.png" aria-label="Open Figure 1 teaser at full size"><img src="assets/tower-teaser.jpg?v=autoplay-202612" alt="Figure 1 of the paper. Six task families across reality and aligned simulation." width="1960" height="1102" loading="lazy" decoding="async"></a>
-  <figcaption><b>Figure 1. Overview of TOWER.</b> Six bimanual Jenga task families across reality and aligned Isaac Sim simulation.</figcaption>
+  <a href="assets/tower-teaser.png" target="_blank" rel="noopener" aria-label="Open Figure 1 teaser at full size"><img src="assets/tower-teaser.jpg?v=autoplay-202612" alt="Figure 1 of the paper. Six task families across reality and aligned simulation." width="1960" height="1102" loading="lazy" decoding="async"></a>
+  <figcaption class="fig-bar"><span><b>Figure 1. Overview of TOWER.</b> Six bimanual Jenga task families across reality and aligned Isaac Sim simulation.</span><a class="text-link" href="assets/tower-teaser.png" target="_blank" rel="noopener">Open full-res&nbsp;↗</a></figcaption>
  </figure>
 </section>
 
@@ -121,7 +123,7 @@
   <button type="button" data-task="2" aria-pressed="false"><span class="thumb"><img src="assets/thumb-cinematic-C.jpg" alt="" width="480" height="270" loading="lazy" decoding="async"></span><span class="tp-letter">C</span><span class="tp-name">Extract and Stack</span><span class="tp-level">Medium</span></button>
   <button type="button" data-task="3" aria-pressed="false"><span class="thumb"><img src="assets/thumb-cinematic-D.jpg" alt="" width="480" height="270" loading="lazy" decoding="async"></span><span class="tp-letter">D</span><span class="tp-name">Lateral Insertion</span><span class="tp-level">Medium</span></button>
   <button type="button" data-task="4" aria-pressed="false"><span class="thumb"><img src="assets/thumb-cinematic-E.jpg" alt="" width="480" height="270" loading="lazy" decoding="async"></span><span class="tp-letter">E</span><span class="tp-name">Layerwise Pushdown</span><span class="tp-level">Hard</span></button>
-  <button type="button" data-task="5" aria-pressed="false"><span class="thumb"><img src="assets/thumb-cinematic-F.jpg" alt="" width="480" height="270" loading="lazy" decoding="async"></span><span class="tp-letter">F</span><span class="tp-name">Tool-Assisted Extraction</span><span class="tp-level">Hard</span></button>
+  <button type="button" data-task="5" aria-pressed="false"><span class="thumb"><img src="assets/thumb-cinematic-F.jpg" alt="" width="480" height="270" loading="lazy" decoding="async"></span><span class="tp-letter">F</span><span class="tp-name">Tool Extraction</span><span class="tp-level">Hard</span></button>
  </div>
  <div class="task-stage">
   <div class="task-player">
@@ -144,11 +146,19 @@
    <dl class="task-facts">
     <div><dt>Planned ops</dt><dd id="task-ops">6 (3 G + 3 P)</dd></div>
     <div><dt>Sequence</dt><dd id="task-plan">Per source layer: grasp → place</dd></div>
-    <div><dt>Duration</dt><dd id="task-duration">0:15</dd></div>
+    <div><dt>Clip duration</dt><dd id="task-duration">0:15</dd></div>
    </dl>
    <button type="button" class="text-button" id="task-compare">Compare policies on Task A, 3 layers <span aria-hidden="true">→</span></button>
   </div>
  </div>
+ <details class="tw-details setup-details">
+  <summary>Robot interface &amp; scoring protocol (dual 7-DoF NERO · 4 RGB views · G/P ops)</summary>
+  <div class="setup-grid">
+   <div><b>Embodiment &amp; sensing</b><span>Two 7-DoF AGX NERO arms with parallel-jaw grippers; 4 RGB cameras (2 fixed + 2 wrist) plus language instruction and proprioception.</span></div>
+   <div><b>Control &amp; rollout horizon</b><span>10 Hz training samples with 16-step action chunks; paper rollouts capped at 420 s. Manual task selection pauses auto-cycling.</span></div>
+   <div><b>Task-specific G / P scoring</b><span>G and P group planned steps per task: grasp/place in A–D, prescribed pushes in E, and tool/push (G) + extract/place (P) in F (2L→3L scales 2–8 to 4–16 ops).</span></div>
+  </div>
+ </details>
 </section>
 
 <section class="section" id="real2sim">
@@ -168,7 +178,7 @@
  </div>
 
  <details class="r2s-proofs">
-  <summary>Show Appendix E visual calibration proofs (USD assets, camera overlay, force-gauge setup)</summary>
+  <summary>Appendix E · Calibration measurements &amp; examples</summary>
   <div class="r2s-proof-grid">
    <figure class="r2s-proof-item">
     <a href="assets/r2s-scene-usd.jpg" target="_blank" rel="noopener"><img src="assets/r2s-scene-usd.jpg" alt="Simulated Isaac Sim workstation and textured Jenga block USD asset." width="1500" height="619" loading="lazy" decoding="async"></a>
@@ -180,44 +190,41 @@
    </figure>
    <figure class="r2s-proof-item">
     <a href="assets/r2s-friction-photos.jpg" target="_blank" rel="noopener"><img src="assets/r2s-friction-photos.jpg" alt="Physical force-gauge friction tests on Jenga-Jenga and Jenga-PLA surfaces." width="1464" height="720" loading="lazy" decoding="async"></a>
-    <figcaption><b>Stage D · Force-Gauge Apparatus</b>Jenga–Jenga (0.551 / 0.263) &amp; Jenga–PLA.</figcaption>
+    <figcaption><b>Stage D · Force-Gauge Setup</b>Jenga–Jenga (0.551 / 0.263) &amp; Jenga–PLA.</figcaption>
    </figure>
   </div>
+  <p class="fine r2s-cal-note"><b>Stage C &amp; scope notes:</b> Two-stage CMA-ES cuts held-out position RMSE by 28.0% / 18.5% and velocity RMSE by 45.2% / 51.1% (left / back arm, 28 held-out trajectories/arm; fitted delays 5 / 10 ms), though two back-arm joints degraded and remain provisional. Final SIM evaluations deploy measured Jenga–Jenga friction (0.551 / 0.263, 96.6 g test block); inverse-fit PLA values are reported as proposed settings.</p>
  </details>
 </section>
 
 <section class="section" id="results">
- <div class="sec-head-inline">
+ <header class="results-top">
   <h2 class="sec-title">Benchmark Results</h2>
-  <p class="sec-desc">Two VLAs (<span class="tw-greek">π</span><sub>0.5</sub>, StarVLA-<span class="tw-greek">α</span>) and two WAMs (Fast-WAM, OpenWAM), trained and evaluated separately per domain across 12 configurations (10 episodes/setting, 960 total).</p>
- </div>
-
- <div class="metric-strip" aria-label="Evaluation metrics">
-  <div><b>TSR ↑</b><span>Binary task success</span></div>
-  <div><b>LHPR ↑</b><span>Credited / planned ops</span></div>
-  <div><b>ODR ↓</b><span>Disturbances / step</span></div>
-  <div><b>GSR · PSR ↑</b><span>Grasp &amp; place rates</span></div>
- </div>
-
- <div class="findings-strip">
-  <div>
-   <b>Partial progress under zero TSR.</b> 31 zero-TSR settings span <strong>11.9–77.5% LHPR</strong> (Fast-WAM reaches 77.5% on REAL D-3L).
-   <button type="button" class="inline-jump" data-show="partial">View D-3L →</button>
-  </div>
-  <div>
-   <b>Tower height scaling.</b> Mean LHPR drops from <strong>79.62% (2L) to 63.19% (3L)</strong>, led by B (−27.5), E (−33.5), and F (−28.6 pt).
-   <button type="button" class="inline-jump" data-show="height">Compare 2L/3L →</button>
-  </div>
-  <div>
-   <b>SIM–REAL correspondence.</b> Across 48 paired settings, <strong>Pearson <i>r</i> = 0.880</strong> (0.994 ops/ep gap; MMRV 0.1217).
-   <button type="button" class="inline-jump" data-show="correspondence">Scatter plot →</button>
-  </div>
- </div>
+  <span class="results-proto">4 policies × 12 configs × 2 domains × 10 trials = 960 human-scored episodes · trained per domain</span>
+ </header>
 
  <div id="explorer" class="explorer-block">
+  <div class="lb-head">
+   <h3>Policy Leaderboard</h3>
+   <details class="metric-help">
+    <summary>Metrics &amp; paper-vs-public protocol</summary>
+    <div class="metric-help-body">
+     <dl class="metric-defs">
+      <div><dt>TSR ↑</dt><dd>Episodes completing all required operations with a stable final state (10 trials/setting; 1 trial = 10 pt).</dd></div>
+      <div><dt>LHPR ↑</dt><dd>Successful scored operations divided by all planned operations; unstarted steps remain in the denominator.</dd></div>
+      <div><dt>ODR ↓</dt><dd>Non-target block disturbances (&gt;10 mm, once per block per op) per counted step (successful ops + 1 on failed episodes); can exceed 1.</dd></div>
+      <div><dt>GSR · PSR ↑</dt><dd>Success rates of task-specific G (grasp, tool grasp, push) and P (place, insert, extract, tool return) operation groups.</dd></div>
+      <div><dt>Ops</dt><dd>Mean successful operations per episode; level totals sum the 6 task means (30 at 2L, 51 at 3L).</dd></div>
+      <div><dt>MMRV ↓</dt><dd>Mean maximum rank violation measuring how SIM policy-ordering inversions impact normalized REAL performance margins.</dd></div>
+     </dl>
+     <p class="fine protocol-note"><b>Paper vs. public runtime:</b> This leaderboard reports the paper's human-scored Isaac Sim 5.1.0 protocol (420 s cap, 10 trials/setting; inter-annotator exact agreement 98.75% TSR and 90.6%/91.9% LHPR). The public simulator uses Isaac Sim 6.1, automatic state-based scoring, 50 fixed scenes/config, and task-specific deadlines—report public-runtime scores separately. Separate per-domain checkpoints are trained in REAL and SIM (not zero-shot transfer).</p>
+    </div>
+   </details>
+  </div>
+  <p class="metric-active-def" id="metric-active-def"><b>LHPR ↑</b> — Percentage of planned operations completed (revealing partial progress under zero TSR); level scores average all 6 tasks equally.</p>
   <div class="tw-top-rail" aria-label="Leaderboard controls">
    <div class="tw-rail-group">
-    <span class="control-label">Level</span>
+    <span class="control-label">Height</span>
     <div class="tw-seg" id="level-seg" role="group" aria-label="Tower height level"></div>
    </div>
    <div class="tw-rail-group">
@@ -244,10 +251,15 @@
    </div>
   </div>
   <p class="sr-only" id="explorer-live" aria-live="polite"></p>
+  <p class="mobile-scroll-hint" aria-hidden="true">Swipe table horizontally to inspect Tasks A–F and Disturbance →</p>
   <div id="explorer-chart" class="tw-levels-stack"></div>
   <div class="tw-foot-note">
    <span><b>A</b> Cross · <b>B</b> Two-Block · <b>C</b> Extract &amp; Stack · <b>D</b> Insert · <b>E</b> Pushdown · <b>F</b> Tool Extraction</span>
    <span><i class="tw-dot" aria-hidden="true"></i>Best per column · Click headers to sort</span>
+  </div>
+  <div class="lb-finding-bar">
+   <p><b>Taller towers lower completion:</b> Mean LHPR drops from <strong>79.62% (2L) to 63.19% (3L)</strong> across 5 of 6 tasks (B −27.5, E −33.5, F −28.6 pt), and top models shift across heights and domains (Fast-WAM 2L REAL; StarVLA-α 2L SIM; OpenWAM 3L both).</p>
+   <button type="button" class="text-button" data-show="height">Compare 2L / 3L <span aria-hidden="true">→</span></button>
   </div>
   <noscript><p class="fine">The interactive leaderboard requires JavaScript. All values are in Appendix Tables 18–21.</p></noscript>
  </div>
@@ -256,32 +268,36 @@
   <div class="chart-head">
    <div>
     <h3>SIM–REAL Progress Correspondence</h3>
-    <p class="fine">Mean successful operations per episode across 48 paired REAL–SIM settings.</p>
+    <p class="fine">Pearson <b><i>r</i> = 0.880</b> on raw completed operations (<b><i>r</i> = 0.668</b> on normalized LHPR) across 48 paired settings · Separate per-domain checkpoints (not zero-shot transfer).</p>
    </div>
-   <div class="segmented" role="group" aria-label="Figure view"><button type="button" data-view="interactive" aria-pressed="true">Interactive</button><button type="button" data-view="paper" aria-pressed="false">Paper Fig. 4</button></div>
+   <div class="segmented corr-view-seg" role="group" aria-label="Figure view"><button type="button" data-view="interactive" aria-pressed="true">Interactive</button><button type="button" data-view="paper" aria-pressed="false">Paper Fig.&nbsp;4</button></div>
   </div>
   <div class="corr-grid">
    <div class="corr-main">
     <div class="controls" aria-label="Correspondence filters">
-     <div class="control"><span class="control-label" id="policy-label">Policies</span><div class="chips" role="group" aria-labelledby="policy-label" id="policy-chips"></div></div>
+     <div class="control"><span class="control-label" id="scatter-axis-label">Scale</span><div class="segmented" role="group" aria-labelledby="scatter-axis-label">
+      <button type="button" data-sc-scale="ops" aria-pressed="true">Operations</button><button type="button" data-sc-scale="lhpr" aria-pressed="false">Normalized LHPR</button>
+     </div></div>
      <div class="control"><span class="control-label" id="scatter-height-label">Height</span><div class="segmented" role="group" aria-labelledby="scatter-height-label">
       <button type="button" data-sc-layer="all" aria-pressed="true">Both</button><button type="button" data-sc-layer="2" aria-pressed="false">2L</button><button type="button" data-sc-layer="3" aria-pressed="false">3L</button>
      </div></div>
+     <div class="control"><span class="control-label" id="policy-label">Policies</span><div class="chips" role="group" aria-labelledby="policy-label" id="policy-chips"></div></div>
     </div>
     <p class="chart-summary" id="scatter-summary" aria-live="polite"></p>
     <p class="sr-only" id="scatter-live" aria-live="polite"></p>
     <div class="chart scatter" id="scatter-chart" tabindex="0" role="group" aria-roledescription="chart" aria-label="SIM versus REAL scatter plot." aria-describedby="scatter-summary"></div>
     <figure class="paper-view" id="paper-view" hidden>
-     <img src="assets/fig4-correlation.png" alt="Figure 4 of the paper: SIM–REAL progress by policy." width="1400" height="1273" loading="lazy">
-     <figcaption><b>Figure 4. SIM–REAL progress by policy.</b> Twelve task-layer pairs per panel; dashed diagonal marks equality.</figcaption>
+     <a href="assets/fig4-correlation.png" target="_blank" rel="noopener"><img src="assets/fig4-correlation.png" alt="Figure 4 of the paper: SIM–REAL progress by policy." width="1400" height="1273" loading="lazy"></a>
+     <figcaption class="fig-bar"><span><b>Figure 4. SIM–REAL progress by policy.</b> Twelve task-layer pairs per panel; dashed diagonal marks equality.</span><a class="text-link" href="assets/fig4-correlation.png" target="_blank" rel="noopener">Open full-res&nbsp;↗</a></figcaption>
     </figure>
     <noscript><img class="noscript-figure" src="assets/fig4-correlation.png" alt="Figure 4 of the paper." width="1400" height="1273"></noscript>
    </div>
    <aside class="corr-side" aria-label="Reported statistics">
+    <p class="corr-side-label">Full benchmark · 48 pairs</p>
     <div class="big-stats">
-     <div><span>Pearson <i>r</i> (48 pairs)</span><strong>0.880</strong></div>
-     <div><span>Normalized MMRV</span><strong>0.1217</strong></div>
-     <div><span>Mean absolute gap</span><strong>0.994</strong><em>ops / episode</em></div>
+     <div><span>Raw ops <i>r</i></span><strong>0.880</strong><em>MAE 0.994 ops</em></div>
+     <div><span>Norm. LHPR <i>r</i></span><strong>0.668</strong><em>MAE 16.8 pt</em></div>
+     <div><span>Norm. MMRV</span><strong>0.1217</strong><em>rank violation ↓</em></div>
     </div>
     <table class="mini-table" id="policy-stats">
      <caption>Within-policy correspondence (Fig. 4)</caption>
@@ -303,7 +319,7 @@
       <tr><th scope="row"><span class="tw-greek">π</span><sub>0.5</sub></th><td>0.851</td><td>0.556</td><td>4 → 4</td></tr>
      </tbody>
     </table>
-    <p class="fine corr-note">Separate per-domain checkpoints (not zero-shot transfer).</p>
+    <p class="fine corr-note">Raw-ops <i>r</i> spans 2–16 planned steps; normalized LHPR removes task-length scaling.</p>
    </aside>
   </div>
   <details class="tw-details"><summary>Show per-level step counts (Tables 20–21)</summary><div id="scatter-table"></div></details>
@@ -316,13 +332,13 @@
   <button type="button" id="copy-citation" class="btn">Copy BibTeX</button>
  </div>
  <div class="release-grid" aria-label="Publicly released artifacts">
-  <a class="release-card" href="https://github.com/tower-benchmark/TOWER"><b>Simulator Code</b><span>GitHub repository &amp; eval scripts ↗</span></a>
-  <a class="release-card" href="https://docs.tower-benchmark.com/"><b>Documentation</b><span>Install, tasks &amp; scoring guide ↗</span></a>
-  <a class="release-card" href="https://huggingface.co/datasets/tower-benchmark/TOWER-SimData"><b>TOWER-SimData</b><span>600 curated SIM HDF5 episodes ↗</span></a>
-  <a class="release-card" href="https://huggingface.co/datasets/tower-benchmark/TOWER-Assets"><b>SimReady Assets</b><span>Workstation &amp; Jenga USD pack ↗</span></a>
+  <a class="release-card" href="https://github.com/tower-benchmark/TOWER"><b>Simulator Code</b><span>GitHub repo &amp; Isaac Sim 6.1&nbsp;↗</span></a>
+  <a class="release-card" href="https://docs.tower-benchmark.com/getting-started/quickstart-policy-author/"><b>Evaluate Your Policy</b><span>Policy adapter quickstart &amp; API&nbsp;↗</span></a>
+  <a class="release-card" href="https://huggingface.co/datasets/tower-benchmark/TOWER-SimData"><b>TOWER-SimData</b><span>600 curated SIM HDF5 demos&nbsp;↗</span></a>
+  <a class="release-card" href="https://huggingface.co/datasets/tower-benchmark/TOWER-Assets"><b>SimReady Assets</b><span>USD station &amp; 600 eval scenes&nbsp;↗</span></a>
  </div>
  <pre><code id="citation-text">@misc{tower2026,
-  title = {TOWER: A Physically Grounded Benchmark for Contact-Rich, Long-Horizon Bimanual Manipulation},
+  title = {{TOWER}: A Physically Grounded Benchmark for Contact-Rich, Long-Horizon Bimanual Manipulation},
   author = {Mak, Chak-Wing and Yang, Zewen and Zhang, Xiaojie and Zhu, Guanyu and Rui, Yuhan and Wang, Yu-Kai and Wu, Yinyu and Fu, Chuyao and Ge, Kuangzhi and Gao, Shengjie and Zhang, Kevin and Chi, Xiaowei and Guo, Yike and Han, Sirui and Zhang, Shanghang},
   year = {2026},
   url = {https://tower-benchmark.com}
@@ -340,6 +356,6 @@
  </div>
 </footer>
 <script defer src="data.js?v=exact-202612"></script>
-<script defer src="app.js?v=no-orphans-202612"></script>
+<script defer src="app.js?v=astra-review-202612"></script>
 </body>
 </html>
