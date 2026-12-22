@@ -974,6 +974,22 @@ const tocTargets = tocLinks.map(a => ({
  target: document.getElementById(a.getAttribute('href').slice(1))
 })).filter(x => x.target);
 
+function setTocActive(activeLink) {
+ let parentLink = null;
+ if (activeLink && activeLink.dataset.level === '2') {
+  const idx = tocLinks.indexOf(activeLink);
+  for (let i = idx - 1; i >= 0; i--) {
+   if (tocLinks[i].dataset.level !== '2') { parentLink = tocLinks[i]; break; }
+  }
+ }
+ for (const link of tocLinks) {
+  if (link === activeLink) link.setAttribute('aria-current', 'true');
+  else link.removeAttribute('aria-current');
+  if (link === parentLink) link.setAttribute('data-active-parent', 'true');
+  else link.removeAttribute('data-active-parent');
+ }
+}
+
 let tocTick = false;
 function syncScrollChrome() {
  tocTick = false;
@@ -993,10 +1009,7 @@ function syncScrollChrome() {
    if (item.target.getBoundingClientRect().top <= cutoff) active = item.link;
   }
  }
- for (const item of tocTargets) {
-  if (item.link === active) item.link.setAttribute('aria-current', 'true');
-  else item.link.removeAttribute('aria-current');
- }
+ setTocActive(active);
 }
 function queueScrollChrome() {
  if (!tocTick) {
@@ -1006,9 +1019,6 @@ function queueScrollChrome() {
 }
 window.addEventListener('scroll', queueScrollChrome, {passive: true});
 window.addEventListener('resize', queueScrollChrome, {passive: true});
-tocLinks.forEach(a => a.addEventListener('click', () => {
- tocLinks.forEach(x => x.removeAttribute('aria-current'));
- a.setAttribute('aria-current', 'true');
-}));
+tocLinks.forEach(a => a.addEventListener('click', () => setTocActive(a)));
 syncScrollChrome();
 })();
